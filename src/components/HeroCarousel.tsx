@@ -12,20 +12,12 @@ export default function HeroCarousel({ featureImage }: HeroCarouselProps) {
   const { settings } = useSiteSettings();
   const [banners, setBanners] = useState<HeroBanner[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [loading, setLoading] = useState(true);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
 
   useEffect(() => {
-    loadBanners();
+    getActiveHeroBanners().then(setBanners);
   }, []);
-
-  const loadBanners = async () => {
-    setLoading(true);
-    const data = await getActiveHeroBanners();
-    setBanners(data);
-    setLoading(false);
-  };
 
   useEffect(() => {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -75,55 +67,64 @@ export default function HeroCarousel({ featureImage }: HeroCarouselProps) {
     }, 500);
   };
 
-  if (loading) {
-    return (
-      <div className="home-hero home-hero--loading" role="status" aria-label="Loading featured artwork">
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="spinner-luxury" />
-        </div>
-      </div>
-    );
-  }
-
-  // Fallback hero section when no banners are available
   if (banners.length === 0) {
     return (
-      <section className="hero-fallback home-hero home-hero--fallback relative flex items-center overflow-hidden">
-        <div className="hero-fallback__surface absolute inset-0" aria-hidden="true" />
-        <div className="home-hero__inner relative z-10 mx-auto grid w-full max-w-7xl items-center gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:px-8 lg:py-24">
+      <section className="hero-fallback home-hero home-hero--fallback">
+        <div className="hero-fallback__surface" aria-hidden="true" />
+        <div className="home-hero__inner">
           <div className="home-hero__copy">
-            <div className="mb-6 flex items-center gap-3">
+            <p className="home-hero__eyebrow">
               <span className="hero-fallback__rule" aria-hidden="true" />
-              <span className="text-xs font-label uppercase tracking-[var(--raw-letter-spacing-wide)] text-gold">Hand-painted, made by hand</span>
-            </div>
-            <h1 className="max-w-3xl font-heading text-5xl font-medium leading-[0.98] text-chocolate sm:text-6xl lg:text-7xl">
-              {settings.hero_title || 'Where art meets everyday life.'}
-            </h1>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-coffee">
-              {settings.hero_subtitle || 'Hand-painted creations, made with love.'}{' '}
-              {settings.hero_description}
+              <span>{settings.site_name} <span aria-hidden="true">/</span> Hand-painted</span>
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link to={settings.hero_primary_button_link || '/collections'} className="btn-primary group">
+            <h1>
+              {settings.hero_title || <>Art, made <em>personal.</em></>}
+            </h1>
+            <p className="home-hero__intro">
+              {settings.hero_subtitle || 'Wearable art, thoughtfully painted by hand.'}
+              {settings.hero_description && <span> {settings.hero_description}</span>}
+            </p>
+            <div className="home-hero__actions">
+              <Link to={settings.hero_primary_button_link || '/collections'} className="btn-primary">
                 {settings.hero_primary_button_text || 'Explore the collection'}
-                <ArrowRight size={16} className="ml-2 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+                <ArrowRight size={16} className="home-hero__arrow" aria-hidden="true" />
               </Link>
               <Link to={settings.hero_secondary_button_link || '/custom-creations'} className="btn-secondary">
                 {settings.hero_secondary_button_text || 'Create something personal'}
               </Link>
             </div>
-            <p className="mt-6 text-sm text-coffee">{settings.site_tagline}</p>
-          </div>
-          <div className="hero-fallback__art home-hero__art" aria-hidden="true">
-            {featureImage && <img className="hero-fallback__feature-image" src={featureImage.src} alt={featureImage.alt} />}
-            <div className="hero-fallback__fabric" />
-            <div className="hero-fallback__motif hero-fallback__motif--one" />
-            <div className="hero-fallback__motif hero-fallback__motif--two" />
-            <div className="hero-fallback__caption">
-              <span>Original artwork</span>
-              <span>Made with intention</span>
+            <div className="home-hero__signature">
+              <span>Painted by hand</span>
+              <span>Made to feel like yours</span>
             </div>
           </div>
+          <figure className="hero-fallback__art home-hero__art">
+            {featureImage && (
+              <img
+                className="hero-fallback__feature-image"
+                src={featureImage.src}
+                alt={featureImage.alt}
+                fetchPriority="high"
+                onError={(event) => {
+                  if (event.currentTarget.dataset.fallbackAttempted) {
+                    event.currentTarget.remove();
+                    return;
+                  }
+                  event.currentTarget.dataset.fallbackAttempted = 'true';
+                  event.currentTarget.src = `${import.meta.env.BASE_URL}images/mimiko-atelier.svg`;
+                }}
+              />
+            )}
+            <figcaption className="hero-fallback__caption">
+              <span>Made slowly. Made to be yours.</span>
+              <span aria-hidden="true">MIMIKO STUDIO</span>
+            </figcaption>
+            <span className="hero-fallback__seal" aria-hidden="true">
+              <span>Original</span>
+              <strong>by hand</strong>
+              <span>always</span>
+            </span>
+          </figure>
         </div>
       </section>
     );

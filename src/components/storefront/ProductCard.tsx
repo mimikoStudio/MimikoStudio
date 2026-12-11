@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { useI18n } from '../../i18n/I18nContext';
 import { createWhatsAppLink } from '../../lib/supabase';
-import { getImageUrl } from '../../lib/imageUtils';
+import { getCategoryArtwork, getImageUrl } from '../../lib/imageUtils';
 import type { Product } from '../../types';
 
 interface ProductCardProps {
@@ -18,6 +18,7 @@ export default function ProductCard({ product, showWhatsApp = false }: ProductCa
   const [announcement, setAnnouncement] = useState('');
   const images = [...(product.images || [])].sort((a, b) => a.display_order - b.display_order);
   const image = getImageUrl(images[0]?.image_url);
+  const fallbackImage = getCategoryArtwork(product.category?.slug);
   const productName = language === 'hi'
     ? product.name_hi || product.name
     : language === 'gu'
@@ -59,15 +60,19 @@ export default function ProductCard({ product, showWhatsApp = false }: ProductCa
       <div className="product-card__media">
         <Link to={`/product/${product.slug}`} className="product-card__image-link" aria-label={`${t.product.viewDetails}: ${productName}`}>
           <div className="product-card__image">
-            <div className="product-image-placeholder" aria-hidden="true" />
-            {image && (
-              <img
-                src={image}
-                alt={images[0]?.alt_text || productName}
-                loading="lazy"
-                onError={(event) => event.currentTarget.remove()}
-              />
-            )}
+            <img
+              src={image || fallbackImage}
+              alt={image ? images[0]?.alt_text || productName : ''}
+              loading="lazy"
+              onError={(event) => {
+                if (event.currentTarget.dataset.fallbackAttempted) {
+                  event.currentTarget.remove();
+                  return;
+                }
+                event.currentTarget.dataset.fallbackAttempted = 'true';
+                event.currentTarget.src = fallbackImage;
+              }}
+            />
           </div>
         </Link>
 

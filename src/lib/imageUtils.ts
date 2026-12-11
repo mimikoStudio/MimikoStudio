@@ -1,5 +1,19 @@
 import { supabase } from '../lib/supabase';
 
+const categoryArtwork: Record<string, string> = {
+  bags: 'mimiko-atelier.svg',
+  clothing: 'mimiko-wearable.svg',
+  'home-decor': 'mimiko-home.svg',
+  accessories: 'mimiko-details.svg',
+  gifts: 'mimiko-details.svg',
+  'small-creations': 'mimiko-details.svg',
+};
+
+export function getCategoryArtwork(categorySlug?: string): string {
+  const filename = categoryArtwork[categorySlug || ''] || 'mimiko-atelier.svg';
+  return `${import.meta.env.BASE_URL}images/${filename}`;
+}
+
 /**
  * Get public URL for an image from Supabase Storage
  * Handles both full URLs and storage paths

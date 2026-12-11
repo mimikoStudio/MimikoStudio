@@ -5,7 +5,7 @@ import ProductCard from '../components/storefront/ProductCard';
 import { useSiteSettings } from '../context/SiteSettingsContext';
 import { useI18n } from '../i18n/I18nContext';
 import { useCategories, useProducts } from '../hooks/useData';
-import { getImageUrl } from '../lib/imageUtils';
+import { getCategoryArtwork, getImageUrl } from '../lib/imageUtils';
 
 export default function Home() {
   const { theme, settings } = useSiteSettings();
@@ -13,16 +13,17 @@ export default function Home() {
   const { products, loading, error } = useProducts({ limit: 8 });
   const { categories } = useCategories();
   const design = theme.home_design || 'atelier';
-  const leadProduct = products.find((product) => product.images?.[0]?.image_url);
+  const leadProduct = products.find((product) => product.is_featured && product.images?.[0]?.image_url)
+    || products.find((product) => product.images?.[0]?.image_url);
   const heroImage = (leadProduct?.images?.[0]?.image_url
     ? getImageUrl(leadProduct.images[0].image_url)
-    : null) || `${import.meta.env.BASE_URL}images/mimiko-atelier.svg`;
+    : null) || getCategoryArtwork('bags');
   const activeCategories = categories.filter((category) => category.is_active !== false).slice(0, 4);
   const fallbackCategories = [
-    { title: t.home.wearableArt, description: t.home.wearableArtDescription, href: '/collections' },
-    { title: t.home.bagsAccessories, description: t.home.bagsAccessoriesDescription, href: '/collections' },
-    { title: t.home.personalGifts, description: t.home.personalGiftsDescription, href: '/shop' },
-    { title: t.home.customCreations, description: t.home.customCreationsDescription, href: '/custom-creations' },
+    { title: t.home.wearableArt, description: t.home.wearableArtDescription, href: '/collections', image: getCategoryArtwork('clothing') },
+    { title: t.home.bagsAccessories, description: t.home.bagsAccessoriesDescription, href: '/collections', image: getCategoryArtwork('bags') },
+    { title: t.home.personalGifts, description: t.home.personalGiftsDescription, href: '/shop', image: getCategoryArtwork('gifts') },
+    { title: t.home.customCreations, description: t.home.customCreationsDescription, href: '/custom-creations', image: getCategoryArtwork('home-decor') },
   ];
 
   return (
@@ -58,7 +59,7 @@ export default function Home() {
           {activeCategories.length > 0
             ? activeCategories.map((category, index) => {
               const fallbackImage = products[index]?.images?.[0]?.image_url;
-              const image = getImageUrl(category.image_url || fallbackImage);
+              const image = getImageUrl(category.image_url || fallbackImage) || getCategoryArtwork(category.slug);
               const categoryName = language === 'hi'
                 ? category.name_hi || category.name
                 : language === 'gu'
@@ -75,7 +76,22 @@ export default function Home() {
                   to={`/shop?category=${encodeURIComponent(category.id)}`}
                   className={`home-category-card home-category-card--${index + 1}`}
                 >
-                  {image && <img src={image} alt="" loading="lazy" onError={(event) => event.currentTarget.remove()} />}
+                  {image && (
+                    <img
+                      src={image}
+                      alt=""
+                      loading="lazy"
+                      data-fallback-src={getCategoryArtwork(category.slug)}
+                      onError={(event) => {
+                        if (event.currentTarget.dataset.fallbackAttempted) {
+                          event.currentTarget.remove();
+                          return;
+                        }
+                        event.currentTarget.dataset.fallbackAttempted = 'true';
+                        event.currentTarget.src = event.currentTarget.dataset.fallbackSrc || getCategoryArtwork(category.slug);
+                      }}
+                    />
+                  )}
                   <span className="home-category-card__shade" aria-hidden="true" />
                   <span className="home-category-card__copy">
                     <span>{String(index + 1).padStart(2, '0')} / {t.home.discover}</span>
@@ -87,14 +103,29 @@ export default function Home() {
               );
             })
             : fallbackCategories.map((category, index) => {
-              const image = getImageUrl(products[index]?.images?.[0]?.image_url);
+              const image = getImageUrl(products[index]?.images?.[0]?.image_url) || category.image;
               return (
                 <Link
                   key={category.title}
                   to={category.href}
                   className={`home-category-card home-category-card--${index + 1}`}
                 >
-                  {image && <img src={image} alt="" loading="lazy" onError={(event) => event.currentTarget.remove()} />}
+                  {image && (
+                    <img
+                      src={image}
+                      alt=""
+                      loading="lazy"
+                      data-fallback-src={category.image}
+                      onError={(event) => {
+                        if (event.currentTarget.dataset.fallbackAttempted) {
+                          event.currentTarget.remove();
+                          return;
+                        }
+                        event.currentTarget.dataset.fallbackAttempted = 'true';
+                        event.currentTarget.src = event.currentTarget.dataset.fallbackSrc || category.image;
+                      }}
+                    />
+                  )}
                   <span className="home-category-card__shade" aria-hidden="true" />
                   <span className="home-category-card__copy">
                     <span>{String(index + 1).padStart(2, '0')} / {t.home.discover}</span>
@@ -142,7 +173,21 @@ export default function Home() {
 
       <section className="home-story section-shell" aria-labelledby="home-story-title">
         <div className="home-story__image">
-          {heroImage && <img src={heroImage} alt={leadProduct?.images?.[0]?.alt_text || leadProduct?.name || 'Hand-painted fabric artwork in the Mimiko Studio atelier'} loading="lazy" />}
+          {heroImage && (
+            <img
+              src={heroImage}
+              alt={leadProduct?.images?.[0]?.alt_text || leadProduct?.name || 'Hand-painted fabric artwork in the Mimiko Studio atelier'}
+              loading="lazy"
+              onError={(event) => {
+                if (event.currentTarget.dataset.fallbackAttempted) {
+                  event.currentTarget.remove();
+                  return;
+                }
+                event.currentTarget.dataset.fallbackAttempted = 'true';
+                event.currentTarget.src = getCategoryArtwork('bags');
+              }}
+            />
+          )}
         </div>
         <div className="home-story__copy">
           <p className="home-eyebrow">{t.home.aboutEyebrow}</p>
