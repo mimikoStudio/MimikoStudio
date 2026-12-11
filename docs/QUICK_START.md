@@ -1,11 +1,11 @@
 # 🔑 GitHub Pages Quick Setup
 
-## Your Credentials (Ready to Use)
+## Configure credentials from your Supabase project settings
 
 ### Supabase Configuration
 ```
-VITE_SUPABASE_URL=https://zshfxzdtosfvtngctftn.supabase.co
-VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpzaGZ4emR0b3NmdnRuZ2N0ZnRuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEwMTAyMDgsImV4cCI6MjEwNjU4NjIwOH0.wCwcfECDKX7IrwKp2hR8lrWhMXJLdteyjf3pFcMojc0
+VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_KEY
 ```
 
 ### GitHub Repository Setup
@@ -18,10 +18,10 @@ VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFz
 2. **Add Secrets** (Settings → Secrets → Actions)
    ```
    Name: VITE_SUPABASE_URL
-   Value: https://zshfxzdtosfvtngctftn.supabase.co
+   Value: https://YOUR_PROJECT_REF.supabase.co
    
    Name: VITE_SUPABASE_ANON_KEY
-   Value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpzaGZ4emR0b3NmdnRuZ2N0ZnRuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEwMTAyMDgsImV4cCI6MjEwNjU4NjIwOH0.wCwcfECDKX7IrwKp2hR8lrWhMXJLdteyjf3pFcMojc0
+   Value: YOUR_SUPABASE_ANON_KEY
    ```
 
 3. **Push Code**

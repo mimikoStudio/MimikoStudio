@@ -10,7 +10,7 @@ Error: policy "Anyone can create inquiries" for table "inquiries" already exists
 ## METHOD 1: SQL Script (Recommended)
 
 ### Step 1: Open the SQL File
-Open: **`RUN_THIS_SQL_NOW.sql`**
+Open: **`../sql/legacy/RUN_THIS_SQL_NOW.sql`**
 
 ### Step 2: Copy ALL the SQL
 - Press `Ctrl+A` to select all
@@ -69,12 +69,12 @@ supabase functions deploy setup-database
 
 Visit this URL in your browser:
 ```
-https://zshfxzdtosfvtngctftn.supabase.co/functions/v1/setup-database
+https://YOUR_PROJECT_REF.supabase.co/functions/v1/setup-database
 ```
 
 Or use curl:
 ```bash
-curl -X POST https://zshfxzdtosfvtngctftn.supabase.co/functions/v1/setup-database
+curl -X POST https://YOUR_PROJECT_REF.supabase.co/functions/v1/setup-database
 ```
 
 ### Step 3: Check the Response
@@ -130,7 +130,7 @@ CREATE POLICY "inquiries_admin_full_access" ON inquiries ...
 ### Still Getting "policy already exists" Error?
 
 **Solution**: You're using an OLD version of the SQL. Make sure you:
-1. Open `RUN_THIS_SQL_NOW.sql` (the NEW file)
+1. Open `../sql/legacy/RUN_THIS_SQL_NOW.sql` (the NEW file)
 2. Copy ALL the SQL from that file
 3. Paste it in Supabase SQL Editor
 4. Click Run
@@ -198,7 +198,7 @@ You can now:
 
 ## Quick Links
 
-- **SQL File**: `RUN_THIS_SQL_NOW.sql`
+- **SQL File**: `../sql/legacy/RUN_THIS_SQL_NOW.sql`
 - **Supabase SQL Editor**: https://supabase.com/dashboard/project/zshfxzdtosfvtngctftn/sql
 - **Admin Dashboard**: `/#/admin`
 - **Edge Function**: `supabase/functions/setup-database/index.ts`

@@ -8,7 +8,7 @@ Error: policy "Anyone can create inquiries" for table "inquiries" already exists
 ## The Fix (Takes 30 Seconds)
 
 ### Step 1: Open This File
-Open the file: **`RUN_THIS_SQL_NOW.sql`**
+Open the file: **`../sql/legacy/RUN_THIS_SQL_NOW.sql`**
 
 ### Step 2: Copy ALL the SQL
 Select everything in the file (Ctrl+A) and copy it (Ctrl+C)
@@ -72,7 +72,7 @@ total_policies_created: 14
 ## If It Still Doesn't Work
 
 1. **Clear browser cache**: Press Ctrl+Shift+R
-2. **Check you ran the NEW SQL**: Make sure you copied from `RUN_THIS_SQL_NOW.sql`
+2. **Check you ran the NEW SQL**: Make sure you copied from `../sql/legacy/RUN_THIS_SQL_NOW.sql`
 3. **Verify you're logged in**: Check you're logged into Supabase
 4. **Check the output**: Look for the success message
 
@@ -80,7 +80,7 @@ total_policies_created: 14
 
 ## Quick Reference
 
-**SQL File**: `RUN_THIS_SQL_NOW.sql`  
+**SQL File**: `../sql/legacy/RUN_THIS_SQL_NOW.sql`<br>
 **Supabase SQL Editor**: https://supabase.com/dashboard/project/zshfxzdtosfvtngctftn/sql  
 **Admin Dashboard**: `/#/admin`
 

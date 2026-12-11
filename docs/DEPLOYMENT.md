@@ -44,12 +44,12 @@ GitHub Actions needs your Supabase credentials to build the site.
 
 #### Secret 1: VITE_SUPABASE_URL
 - **Name**: `VITE_SUPABASE_URL`
-- **Value**: `https://zshfxzdtosfvtngctftn.supabase.co`
+- **Value**: `https://YOUR_PROJECT_REF.supabase.co`
 - Click **Add secret**
 
 #### Secret 2: VITE_SUPABASE_ANON_KEY
 - **Name**: `VITE_SUPABASE_ANON_KEY`
-- **Value**: `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpzaGZ4emR0b3NmdnRuZ2N0ZnRuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEwMTAyMDgsImV4cCI6MjEwNjU4NjIwOH0.wCwcfECDKX7IrwKp2hR8lrWhMXJLdteyjf3pFcMojc0`
+- **Value**: `YOUR_SUPABASE_ANON_KEY`
 - Click **Add secret**
 
 ⚠️ **Important**: 

@@ -61,7 +61,7 @@ Features:
 - ✅ Direct link to Supabase SQL Editor
 
 ### 2. Complete SQL Script
-**File**: `supabase/migrations/COMPLETE_SETUP.sql`
+**File**: `../sql/legacy/COMPLETE_SETUP.sql`
 
 Contains:
 - ✅ Admin helper function
@@ -203,7 +203,7 @@ The system checks:
 - `src/pages/admin/AdminDashboard.tsx` - Added auto-detection and setup screen
 
 ### Created:
-- `supabase/migrations/COMPLETE_SETUP.sql` - Complete one-time setup script
+- `../sql/legacy/COMPLETE_SETUP.sql` - Complete one-time setup script
 - `AUTOMATIC_SETUP_GUIDE.md` - Comprehensive guide
 - `COMPLETE_SOLUTION.md` - This file
 
@@ -325,7 +325,7 @@ The system checks:
 ## 💡 Pro Tips
 
 ### Tip 1: Save the SQL Script
-The complete SQL is in `supabase/migrations/COMPLETE_SETUP.sql`
+The complete SQL is in `../sql/legacy/COMPLETE_SETUP.sql`
 You can always re-run it if needed.
 
 ### Tip 2: Bookmark SQL Editor
@@ -361,7 +361,7 @@ Others can use the admin dashboard too:
 ### Can't Copy SQL?
 - Try selecting and copying manually
 - Make sure clipboard access is allowed
-- Use the SQL file directly: `supabase/migrations/COMPLETE_SETUP.sql`
+- Use the SQL file directly: `../sql/legacy/COMPLETE_SETUP.sql`
 
 ### SQL Fails to Run?
 - Check you're logged into Supabase

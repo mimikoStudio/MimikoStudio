@@ -124,7 +124,7 @@ SELECT * FROM pg_policies WHERE tablename = 'collections';
 ```
 
 **Solução se a tabela não existir:**
-Execute o SQL do arquivo `RUN_THIS_SQL_NOW.sql`
+Execute o SQL do arquivo `../sql/legacy/RUN_THIS_SQL_NOW.sql`
 
 ---
 
@@ -212,7 +212,7 @@ SELECT * FROM collections LIMIT 1;
 
 **Passo 2:** Se não existir, executar o SQL de criação
 ```bash
-# Copie o SQL do arquivo RUN_THIS_SQL_NOW.sql
+# Copie o SQL do arquivo ../sql/legacy/RUN_THIS_SQL_NOW.sql
 # Cole no Supabase SQL Editor e execute
 ```
 

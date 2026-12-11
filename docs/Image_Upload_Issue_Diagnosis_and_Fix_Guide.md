@@ -110,7 +110,7 @@ I've created a complete diagnostic and fix SQL script.
 #### Steps:
 
 1. **Download Script File**
-   - File: `diagnose_and_fix_image_upload.sql`
+   - File: `../sql/legacy/diagnose_and_fix_image_upload.sql`
 
 2. **Run in Supabase SQL Editor**
    - Copy script content
@@ -349,8 +349,8 @@ WITH CHECK (true);
 ## 📚 Related Documentation
 
 - **Image Upload Issue Fix Guide.md** - Complete fix guide
-- **fix_image_upload.sql** - Quick fix SQL
-- **diagnose_and_fix_image_upload.sql** - Diagnostic and fix SQL
+- **../sql/legacy/fix_image_upload.sql** - Quick fix SQL
+- **../sql/legacy/diagnose_and_fix_image_upload.sql** - Diagnostic and fix SQL
 - **Product Image Gallery Feature Guide.md** - Image gallery feature explanation
 
 ---

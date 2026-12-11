@@ -65,7 +65,7 @@ Visit: **`https://your-username.github.io/your-repo-name/#/admin/login`**
 If you're still getting RLS errors when trying to add products or categories, follow these steps:
 
 ### Step 1: Open the SQL File
-Open the file: **`RUN_THIS_SQL_NOW.sql`**
+Open the file: **`../sql/legacy/RUN_THIS_SQL_NOW.sql`**
 
 ### Step 2: Copy ALL the SQL
 Select everything in the file (Ctrl+A) and copy it (Ctrl+C)
@@ -110,7 +110,7 @@ This solves the "policy already exists" error by removing all old policies befor
 ### Problem: RLS error when adding products
 
 **Solution:**
-1. Run the SQL from `RUN_THIS_SQL_NOW.sql`
+1. Run the SQL from `../sql/legacy/RUN_THIS_SQL_NOW.sql`
 2. Wait for success message
 3. Refresh the admin panel
 4. Try again
@@ -142,8 +142,8 @@ This solves the "policy already exists" error by removing all old policies befor
 - **Database Setup**: `https://your-username.github.io/your-repo-name/#/admin/setup`
 
 ### SQL Files:
-- **Quick Fix**: `RUN_THIS_SQL_NOW.sql`
-- **Complete Setup**: `FIX_RLS_COMPLETE.sql`
+- **Quick Fix**: `../sql/legacy/RUN_THIS_SQL_NOW.sql`
+- **Complete Setup**: `../sql/legacy/FIX_RLS_COMPLETE.sql`
 - **Documentation**: `FIX_RLS_ERROR_NOW.md`
 
 ### Supabase Links:
@@ -211,7 +211,7 @@ After fixing the RLS error, you should be able to:
 - Check email and password are correct
 
 **RLS errors persist?**
-- Run the SQL from `RUN_THIS_SQL_NOW.sql`
+- Run the SQL from `../sql/legacy/RUN_THIS_SQL_NOW.sql`
 - Make sure you copied ALL the SQL
 - Check for success message in SQL Editor
 - Refresh the admin panel
@@ -229,7 +229,7 @@ After fixing the RLS error, you should be able to:
 1. **Access User Panel**: Visit your GitHub Pages URL
 2. **Access Admin Panel**: Go to `/#/admin/login`
 3. **Login**: Use your admin credentials
-4. **Fix RLS** (if needed): Run the SQL from `RUN_THIS_SQL_NOW.sql`
+4. **Fix RLS** (if needed): Run the SQL from `../sql/legacy/RUN_THIS_SQL_NOW.sql`
 5. **Start Managing**: Add products, categories, and manage your business!
 
 ---

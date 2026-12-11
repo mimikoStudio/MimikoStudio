@@ -212,7 +212,7 @@ If all tests pass, you'll see:
 **Solution:**
 1. Try selecting all text manually (Ctrl+A)
 2. Copy manually (Ctrl+C)
-3. Or download the SQL file from: `supabase/migrations/COMPLETE_SETUP.sql`
+3. Or download the SQL file from: `../sql/legacy/COMPLETE_SETUP.sql`
 
 ### Tests Fail After Running SQL?
 
@@ -231,7 +231,7 @@ The complete SQL script is available in two places:
    - Automatically copied to clipboard
 
 2. **In the Repository**
-   - File: `supabase/migrations/COMPLETE_SETUP.sql`
+   - File: `../sql/legacy/COMPLETE_SETUP.sql`
    - You can open and copy manually if needed
 
 ## What Gets Created

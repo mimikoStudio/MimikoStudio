@@ -42,7 +42,7 @@ Error: new row violates row-level security policy
 
 ### The Fix (30 seconds):
 
-1. **Open this file**: `RUN_THIS_SQL_NOW.sql`
+1. **Open this file**: `../sql/legacy/RUN_THIS_SQL_NOW.sql`
 
 2. **Copy ALL the SQL** (Ctrl+A, then Ctrl+C)
 
@@ -99,7 +99,7 @@ https://your-username.github.io/your-repo-name/#/admin/login
 
 ### Step 5: Fix RLS (If Needed)
 If you get RLS errors when adding products:
-1. Open `RUN_THIS_SQL_NOW.sql`
+1. Open `../sql/legacy/RUN_THIS_SQL_NOW.sql`
 2. Copy all the SQL
 3. Run it in Supabase SQL Editor
 4. Done!
@@ -142,7 +142,7 @@ If you get RLS errors when adding products:
 - Clear browser cache (Ctrl+Shift+R)
 
 ### RLS errors when adding products?
-- Run the SQL from `RUN_THIS_SQL_NOW.sql`
+- Run the SQL from `../sql/legacy/RUN_THIS_SQL_NOW.sql`
 - Make sure you copied ALL the SQL
 - Check for success message
 - Refresh the page
@@ -162,7 +162,7 @@ If you get RLS errors when adding products:
 ## 📚 Documentation Files
 
 - **`ACCESS_PANELS.md`** - Complete guide to accessing panels
-- **`RUN_THIS_SQL_NOW.sql`** - SQL to fix RLS errors
+- **`../sql/legacy/RUN_THIS_SQL_NOW.sql`** - SQL to fix RLS errors
 - **`FIX_RLS_ERROR_NOW.md`** - Detailed RLS fix guide
 - **`FINAL_FIX_SUMMARY.md`** - Summary of all fixes
 
@@ -239,4 +239,4 @@ Your Mimiko Studio website is now:
 
 ---
 
-**Access your panels using the URLs above. If you encounter any RLS errors, run the SQL from `RUN_THIS_SQL_NOW.sql` and you'll be all set!**
+**Access your panels using the URLs above. If you encounter any RLS errors, run the SQL from `../sql/legacy/RUN_THIS_SQL_NOW.sql` and you'll be all set!**

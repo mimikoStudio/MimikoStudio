@@ -26,7 +26,7 @@ Ou vá manualmente:
 
 ### Passo 2: Copie e Cole Este SQL
 
-Abra o arquivo: **`RUN_THIS_SQL_NOW.sql`**
+Abra o arquivo: **`../sql/legacy/RUN_THIS_SQL_NOW.sql`**
 
 Copie **TUDO** do arquivo e cole no SQL Editor.
 
@@ -318,7 +318,7 @@ Depois execute o SQL completo novamente.
 ### O Que Fazer:
 
 1. ✅ Abra o Supabase SQL Editor
-2. ✅ Copie o SQL do arquivo `RUN_THIS_SQL_NOW.sql`
+2. ✅ Copie o SQL do arquivo `../sql/legacy/RUN_THIS_SQL_NOW.sql`
 3. ✅ Cole no editor
 4. ✅ Clique em "Run"
 5. ✅ Aguarde "✅ Database setup complete!"

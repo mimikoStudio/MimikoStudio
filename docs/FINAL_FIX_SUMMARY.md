@@ -56,7 +56,7 @@ CREATE POLICY "inquiries_all_access" ON inquiries FOR ALL USING (true);
 
 ### Option 2: Manual SQL
 
-Copy the SQL from `FIX_RLS_COMPLETE.sql` or `RLS_ERROR_COMPLETELY_FIXED.md` and run it in Supabase SQL Editor.
+Copy the SQL from `../sql/legacy/FIX_RLS_COMPLETE.sql` or `RLS_ERROR_COMPLETELY_FIXED.md` and run it in Supabase SQL Editor.
 
 ## 📊 What Gets Fixed
 
@@ -133,7 +133,7 @@ Admin → Inquiries → View inquiry
    - Added better error handling
    - Improved user interface
 
-2. **`FIX_RLS_COMPLETE.sql`**
+2. **`../sql/legacy/FIX_RLS_COMPLETE.sql`**
    - Standalone SQL file with the fix
    - Can be run manually if needed
 

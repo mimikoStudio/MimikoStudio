@@ -9,7 +9,7 @@ All credentials are configured and the project is ready to deploy.
 ## 📦 What's Been Configured
 
 ### ✅ Supabase Credentials
-- **URL**: `https://zshfxzdtosfvtngctftn.supabase.co`
+- **URL**: `https://YOUR_PROJECT_REF.supabase.co`
 - **Anon Key**: Configured in `.env`
 - **Status**: Connected and ready
 
@@ -48,13 +48,13 @@ Add these two secrets:
 **Secret 1:**
 ```
 Name: VITE_SUPABASE_URL
-Value: https://zshfxzdtosfvtngctftn.supabase.co
+Value: https://YOUR_PROJECT_REF.supabase.co
 ```
 
 **Secret 2:**
 ```
 Name: VITE_SUPABASE_ANON_KEY
-Value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpzaGZ4emR0b3NmdnRuZ2N0ZnRuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEwMTAyMDgsImV4cCI6MjEwNjU4NjIwOH0.wCwcfECDKX7IrwKp2hR8lrWhMXJLdteyjf3pFcMojc0
+Value: YOUR_SUPABASE_ANON_KEY
 ```
 
 ### Step 3: Push Your Code

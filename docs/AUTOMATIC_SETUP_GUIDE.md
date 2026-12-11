@@ -285,7 +285,7 @@ https://supabase.com/dashboard/project/zshfxzdtosfvtngctftn/sql
 
 ### SQL Script Location
 ```
-supabase/migrations/COMPLETE_SETUP.sql
+../sql/legacy/COMPLETE_SETUP.sql
 ```
 
 ### Admin Dashboard
@@ -340,7 +340,7 @@ https://supabase.com/dashboard/project/zshfxzdtosfvtngctftn/sql
 ### Tip 2: Keep the SQL Script Safe
 The complete SQL script is in:
 ```
-supabase/migrations/COMPLETE_SETUP.sql
+../sql/legacy/COMPLETE_SETUP.sql
 ```
 You can always re-run it if needed.
 
