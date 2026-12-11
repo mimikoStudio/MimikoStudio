@@ -75,8 +75,9 @@ VITE_SUPABASE_PUBLISHABLE_KEY=your-sb_publishable-key-here`}
           </div>
           <ol className="list-decimal list-inside space-y-2 text-sm text-espresso/70 ml-4">
             <li>Use the new, empty staging project first and open its <strong>SQL Editor</strong></li>
-            <li>Paste the complete approved <code className="bg-ivory px-1 rounded">supabase/staging/001_mimiko_fresh_baseline.sql</code> file and run it there only</li>
+            <li>After reviewing and approving the corrected baseline, paste the complete <code className="bg-ivory px-1 rounded">supabase/staging/001_mimiko_fresh_baseline.sql</code> file and run it in staging only</li>
             <li>Do not run legacy setup scripts or apply the staging baseline to production</li>
+            <li>Create the required buckets and configure their least-privilege policies through the Supabase Dashboard Storage page; the SQL baseline does not alter Supabase-managed Storage tables</li>
             <li>Deploy the guest checkout Edge Function from a terminal after linking the CLI to the staging Project Reference ID</li>
             <li>Test guest, customer, and admin access in staging before considering production</li>
           </ol>

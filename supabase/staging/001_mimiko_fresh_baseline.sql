@@ -1,6 +1,7 @@
 -- Mimiko Studio fresh staging baseline.
 -- Target: the new, empty staging project only. This is not a production migration.
--- Review this file before running it. It creates schema and policies but deletes no data.
+-- Review this file before running it. It creates the application schema and policies
+-- but deletes no data. Configure Supabase-managed Storage separately in the dashboard.
 
 BEGIN;
 
@@ -960,7 +961,6 @@ ALTER TABLE public.theme_presets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.festival_campaigns ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.campaign_banners ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.theme_revisions ENABLE ROW LEVEL SECURITY;
-ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY profiles_read_self_or_admin ON public.profiles
 FOR SELECT TO authenticated
@@ -1327,77 +1327,5 @@ VALUES (
     "mode": "light"
   }'::JSONB
 );
-
-INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types) VALUES
-  ('product-images', 'product-images', true, 5242880, ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/gif']),
-  ('gallery-images', 'gallery-images', true, 5242880, ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/gif']),
-  ('website-content', 'website-content', true, 5242880, ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/gif']),
-  ('inquiry-references', 'inquiry-references', false, 5242880, ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/gif']),
-  ('customer-uploads', 'customer-uploads', false, 5242880, ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
-
-CREATE POLICY mimiko_public_assets_read ON storage.objects
-FOR SELECT TO anon, authenticated
-USING (bucket_id IN ('product-images', 'gallery-images', 'website-content'));
-
-CREATE POLICY mimiko_admin_assets_insert ON storage.objects
-FOR INSERT TO authenticated
-WITH CHECK (
-  bucket_id IN ('product-images', 'gallery-images', 'website-content')
-  AND public.is_admin()
-);
-CREATE POLICY mimiko_admin_assets_update ON storage.objects
-FOR UPDATE TO authenticated
-USING (
-  bucket_id IN ('product-images', 'gallery-images', 'website-content')
-  AND public.is_admin()
-)
-WITH CHECK (
-  bucket_id IN ('product-images', 'gallery-images', 'website-content')
-  AND public.is_admin()
-);
-CREATE POLICY mimiko_admin_assets_delete ON storage.objects
-FOR DELETE TO authenticated
-USING (
-  bucket_id IN ('product-images', 'gallery-images', 'website-content')
-  AND public.is_admin()
-);
-
-CREATE POLICY mimiko_private_inquiry_assets_admin ON storage.objects
-FOR ALL TO authenticated
-USING (bucket_id = 'inquiry-references' AND public.is_admin())
-WITH CHECK (bucket_id = 'inquiry-references' AND public.is_admin());
-
-CREATE POLICY mimiko_customer_uploads_owner_read ON storage.objects
-FOR SELECT TO authenticated
-USING (
-  bucket_id = 'customer-uploads'
-  AND (storage.foldername(name))[1] = auth.uid()::TEXT
-);
-CREATE POLICY mimiko_customer_uploads_owner_insert ON storage.objects
-FOR INSERT TO authenticated
-WITH CHECK (
-  bucket_id = 'customer-uploads'
-  AND (storage.foldername(name))[1] = auth.uid()::TEXT
-);
-CREATE POLICY mimiko_customer_uploads_owner_update ON storage.objects
-FOR UPDATE TO authenticated
-USING (
-  bucket_id = 'customer-uploads'
-  AND (storage.foldername(name))[1] = auth.uid()::TEXT
-)
-WITH CHECK (
-  bucket_id = 'customer-uploads'
-  AND (storage.foldername(name))[1] = auth.uid()::TEXT
-);
-CREATE POLICY mimiko_customer_uploads_owner_delete ON storage.objects
-FOR DELETE TO authenticated
-USING (
-  bucket_id = 'customer-uploads'
-  AND (storage.foldername(name))[1] = auth.uid()::TEXT
-);
-CREATE POLICY mimiko_customer_uploads_admin_manage ON storage.objects
-FOR ALL TO authenticated
-USING (bucket_id = 'customer-uploads' AND public.is_admin())
-WITH CHECK (bucket_id = 'customer-uploads' AND public.is_admin());
 
 COMMIT;

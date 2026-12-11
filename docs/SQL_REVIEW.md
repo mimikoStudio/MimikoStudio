@@ -2,13 +2,13 @@
 
 ## Status and safety gate
 
-This is a static review of SQL checked into the repository. No SQL was executed and no database was modified.
+This is a static review of SQL checked into the repository. The initial staging migration attempt failed before commit; a read-only follow-up confirmed zero public tables remain.
 
 The browser-based database setup wizards, automatic SQL helpers, and repository Edge Functions that performed setup with a service-role key have been removed. The setup route is informational only, and the admin dashboard now checks `profiles.role = 'admin'` before showing its controls. These frontend checks do not replace database RLS; the reviewed migration must still enforce authorization. Removing function source does not remove a function already deployed to Supabase; verify and disable any deployed `auto-setup` or `setup-database` function in each project.
 
-The user-provided, read-only catalog results for the new staging project show no `public` tables, no policies, and no Storage buckets. The project does have an enabled `ensure_rls` DDL event trigger backed by `public.rls_auto_enable()` with a fixed `pg_catalog` search path; the draft below leaves it intact. These results do not establish the state of production or any previously used project. The workspace has no Supabase CLI, `psql`, `pg_dump`, or configured database connection variables.
+The user-provided, read-only catalog results for the new staging project show no `public` tables, no policies, and no Storage buckets. `storage.objects` has RLS enabled and is owned by `supabase_storage_admin`, not the SQL Editor's `postgres` role. The first migration attempt failed when it tried to alter that Supabase-managed table; a follow-up read-only query found zero public tables. The corrected draft below leaves `storage.*` untouched. These results do not establish the state of production or any previously used project. The workspace has no Supabase CLI, `psql`, `pg_dump`, or configured database connection variables.
 
-**The updated fresh-staging baseline is approved for staging-only execution, but has not been run. Never apply it to production.** Production requires its own live read-only inventory, verified restorable backup, a separate data-preserving migration, and explicit approval. Never use a service-role key in the browser.
+**The corrected fresh-staging baseline is pending review and approval before any retry. It is for the empty staging project only; never apply it to production.** It now leaves bucket creation and Storage policy configuration to the Supabase Dashboard because the SQL Editor role does not own the managed Storage table. Production requires its own live read-only inventory, verified restorable backup, a separate data-preserving migration, and explicit approval. Never use a service-role key in the browser.
 
 The explicitly prohibited scripts were not run:
 
@@ -45,7 +45,7 @@ These are configured possibilities from repository SQL, **not verified live expo
 
 | SQL file | Static result |
 |---|---|
-| [`001_mimiko_fresh_baseline.sql`](../supabase/staging/001_mimiko_fresh_baseline.sql) | Draft for the verified-empty staging project only; creates a clean schema, least-privilege RLS, separate announcements and personal notifications, one canonical invoice schema, scoped Storage buckets, and a service-role-only atomic checkout RPC. It has not been applied. |
+| [`001_mimiko_fresh_baseline.sql`](../supabase/staging/001_mimiko_fresh_baseline.sql) | Corrected draft for the verified-empty staging project only; creates the application schema, least-privilege RLS, separate announcements and personal notifications, one canonical invoice schema, and a service-role-only atomic checkout RPC. It does not modify Supabase-managed Storage tables. It has not been successfully applied. |
 | [`001_initial_schema.sql`](../supabase/migrations/001_initial_schema.sql) | Base schema. Some `SECURITY DEFINER` functions lack a fixed `search_path`; the role trigger only guards promotion to `admin`, and policies expose some public reads/inserts. |
 | [`002_fix_rls_policies.sql`](../supabase/migrations/002_fix_rls_policies.sql) | Replaces some core policies but does not remove all names from 001. Direct authenticated order and order-item inserts permit client-supplied prices/items. |
 | [`003_complete_rls_fix.sql`](../supabase/migrations/003_complete_rls_fix.sql) | **Forbidden/unsafe:** disables and re-enables RLS, then adds open CRUD policies to core/customer tables. |
@@ -83,8 +83,8 @@ The numbered migrations are intentionally left in `supabase/migrations/`. Standa
 ## Required sequence before database remediation
 
 1. The empty staging project's schema, policies, buckets, and security-definer functions have been inspected read-only. Keep all tests on this project.
-2. The user approved the revised [`001_mimiko_fresh_baseline.sql`](../supabase/staging/001_mimiko_fresh_baseline.sql) for manual execution in staging only. It adds guest table grants for available booking slots and approved reviews. It has not been run by the assistant; confirm it is being pasted into the correct, empty staging project.
-3. After it runs, verify table/column/policy/bucket creation and test guest, customer, and admin roles—including cross-user reads, role-change denial, public/private upload access, and concurrent checkout/stock decrement.
+2. The initial attempt failed on `ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY` because the SQL Editor role does not own `storage.objects`; RLS was already enabled. A follow-up check found `public_table_count = 0`. The corrected [`001_mimiko_fresh_baseline.sql`](../supabase/staging/001_mimiko_fresh_baseline.sql) is pending user review and approval before retrying in staging.
+3. After it runs, verify table/column/policy creation and test guest, customer, and admin roles—including cross-user reads, role-change denial, and concurrent checkout/stock decrement. Create buckets and configure their least-privilege policies separately through Supabase Dashboard → Storage before testing uploads.
 4. The storefront now calls the server-side `guest-checkout` function, and broadcast announcements use `site_announcements`. Deploy [`guest-checkout`](../supabase/functions/guest-checkout/index.ts) with the checked-in [`config.toml`](../supabase/config.toml); it uses Supabase's server-side `SUPABASE_SERVICE_ROLE_KEY` and does not expose it to the browser. Typecheck/build do not execute or integration-test the Edge Function.
 5. To bootstrap the first staging admin, create that account through Supabase Auth, then run this in the staging SQL Editor, replacing the placeholder with the account's sign-up email:
 
