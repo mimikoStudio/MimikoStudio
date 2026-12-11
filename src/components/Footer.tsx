@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { Facebook, Instagram, MapPin, MessageCircle, Pin, Youtube } from 'lucide-react';
 import { useSiteSettings } from '../context/SiteSettingsContext';
 
 export default function Footer() {
@@ -59,15 +60,15 @@ export default function Footer() {
 
           {/* Quick Links */}
           <div>
-            <h4 className="font-heading text-lg font-semibold text-ivory mb-6">🏠 Explore</h4>
+            <h4 className="font-heading text-lg font-semibold text-ivory mb-6">Explore</h4>
             <ul className="space-y-3">
               {[
-                { label: '🛍️ Shop', path: '/shop' },
-                { label: '💎 Collections', path: '/collections' },
-                { label: '🎨 Custom Creations', path: '/custom-creations' },
-                { label: '📅 Book Appointment', path: '/book-appointment' },
-                { label: '🐼 Our Story', path: '/our-story' },
-                { label: '📸 Gallery', path: '/gallery' },
+                { label: 'Shop', path: '/shop' },
+                { label: 'Collections', path: '/collections' },
+                { label: 'Custom Creations', path: '/custom-creations' },
+                { label: 'Book an appointment', path: '/book-appointment' },
+                { label: 'Our Story', path: '/our-story' },
+                { label: 'Gallery', path: '/gallery' },
               ].map(link => (
                 <li key={link.path}>
                   <Link
@@ -83,14 +84,14 @@ export default function Footer() {
 
           {/* Customer Service */}
           <div>
-            <h4 className="font-heading text-lg font-semibold text-ivory mb-6">💌 Customer Care</h4>
+            <h4 className="font-heading text-lg font-semibold text-ivory mb-6">Customer care</h4>
             <ul className="space-y-3">
               {[
-                { label: '💬 Contact Us', path: '/contact' },
-                { label: '🎁 Custom Orders', path: '/custom-creations' },
-                { label: '🚚 Shipping Info', path: '/contact' },
-                { label: '📦 Returns', path: '/contact' },
-                { label: '⭐ Reviews', path: '/gallery' },
+                { label: 'Contact us', path: '/contact' },
+                { label: 'Custom orders', path: '/custom-creations' },
+                { label: 'Shipping information', path: '/contact' },
+                { label: 'Returns', path: '/contact' },
+                { label: 'Customer gallery', path: '/gallery' },
               ].map((link, i) => (
                 <li key={i}>
                   <Link
@@ -106,11 +107,11 @@ export default function Footer() {
 
           {/* Contact */}
           <div>
-            <h4 className="font-heading text-lg font-semibold text-ivory mb-6">📍 Get in Touch</h4>
+            <h4 className="font-heading text-lg font-semibold text-ivory mb-6">Get in touch</h4>
             <ul className="space-y-4">
               {settings.whatsapp && (
                 <li className="flex items-center gap-3">
-                  <span className="text-gold">💬</span>
+                  <MessageCircle size={16} className="text-gold" aria-hidden="true" />
                   <a 
                     href={`https://wa.me/${settings.whatsapp.replace(/[^0-9]/g, '')}`} 
                     target="_blank" 
@@ -123,7 +124,7 @@ export default function Footer() {
               )}
               {settings.instagram_url && (
                 <li className="flex items-center gap-3">
-                  <span className="text-gold">📱</span>
+                  <Instagram size={16} className="text-gold" aria-hidden="true" />
                   <a 
                     href={settings.instagram_url} 
                     target="_blank" 
@@ -136,7 +137,7 @@ export default function Footer() {
               )}
               {settings.pinterest_url && (
                 <li className="flex items-center gap-3">
-                  <span className="text-gold">📌</span>
+                  <Pin size={16} className="text-gold" aria-hidden="true" />
                   <a 
                     href={settings.pinterest_url} 
                     target="_blank" 
@@ -149,24 +150,19 @@ export default function Footer() {
               )}
               {!settings.whatsapp && !settings.instagram_url && !settings.pinterest_url && (
                 <li className="text-sm text-ivory/50">
-                  Contact information not available
+                  <span className="inline-flex items-center gap-2"><MapPin size={15} aria-hidden="true" /> Contact information not available</span>
                 </li>
               )}
             </ul>
 
-            {/* Newsletter */}
             <div className="mt-8">
-              <p className="text-xs font-label tracking-wider uppercase text-ivory/50 mb-3">💌 Stay Inspired</p>
-              <div className="flex">
-                <input
-                  type="email"
-                  placeholder="Your email"
-                  className="flex-1 px-3 py-2 bg-ivory/10 border border-ivory/20 text-ivory text-sm rounded-l-sm focus:outline-none focus:border-gold placeholder:text-ivory/30"
-                />
-                <button className="px-4 py-2 bg-gold text-chocolate text-xs font-label tracking-wider uppercase rounded-r-sm hover:bg-gold/80 transition-colors font-medium">
-                  Join
-                </button>
-              </div>
+                <p className="text-xs font-label tracking-wider uppercase text-ivory/50 mb-3">From our studio</p>
+                {settings.instagram_url && (
+                  <a href={settings.instagram_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm text-ivory/70 hover:text-gold transition-colors">
+                    <Instagram size={16} aria-hidden="true" />
+                    {settings.instagram_handle || 'Follow us on Instagram'}
+                  </a>
+                )}
             </div>
           </div>
         </div>
@@ -181,7 +177,7 @@ export default function Footer() {
           <div className="flex items-center gap-6">
             {settings.instagram_url && (
               <a href={settings.instagram_url} target="_blank" rel="noopener noreferrer" className="text-ivory/30 hover:text-gold transition-colors text-lg">
-                📱
+                <Instagram size={18} aria-hidden="true" />
               </a>
             )}
             {settings.whatsapp && (
@@ -191,22 +187,22 @@ export default function Footer() {
                 rel="noopener noreferrer" 
                 className="text-ivory/30 hover:text-gold transition-colors text-lg"
               >
-                💬
+                <MessageCircle size={18} aria-hidden="true" />
               </a>
             )}
             {settings.facebook_url && (
               <a href={settings.facebook_url} target="_blank" rel="noopener noreferrer" className="text-ivory/30 hover:text-gold transition-colors text-lg">
-                📘
+                <Facebook size={18} aria-hidden="true" />
               </a>
             )}
             {settings.youtube_url && (
               <a href={settings.youtube_url} target="_blank" rel="noopener noreferrer" className="text-ivory/30 hover:text-gold transition-colors text-lg">
-                📺
+                <Youtube size={18} aria-hidden="true" />
               </a>
             )}
             {settings.pinterest_url && (
               <a href={settings.pinterest_url} target="_blank" rel="noopener noreferrer" className="text-ivory/30 hover:text-gold transition-colors text-lg">
-                📌
+                <Pin size={18} aria-hidden="true" />
               </a>
             )}
           </div>

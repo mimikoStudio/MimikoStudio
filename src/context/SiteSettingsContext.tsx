@@ -6,6 +6,7 @@ import type { ThemeConfig } from '../types/festivalTheme';
 
 interface SiteSettingsContextType {
   settings: SiteSettings;
+  theme: ThemeConfig;
   loading: boolean;
   updateSettings: (newSettings: Partial<SiteSettings>) => Promise<{ success: boolean; message: string }>;
   resetSettings: () => Promise<void>;
@@ -221,6 +222,7 @@ export function SiteSettingsProvider({ children }: { children: ReactNode }) {
     <SiteSettingsContext.Provider
       value={{
         settings,
+        theme: publishedTheme,
         loading,
         updateSettings,
         resetSettings,

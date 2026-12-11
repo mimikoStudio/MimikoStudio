@@ -32,9 +32,39 @@ export interface ThemeConfig {
   font_heading?: string;
   font_body?: string;
   font_label?: string;
+  home_design?: HomeDesign;
   corner_style?: 'sharp' | 'soft' | 'rounded';
   mode?: 'light' | 'dark';
 }
+
+export type HomeDesign = 'atelier' | 'botanical' | 'journal' | 'editorial';
+
+export const HOME_DESIGNS: Array<{
+  id: HomeDesign;
+  name: string;
+  description: string;
+}> = [
+  {
+    id: 'atelier',
+    name: 'Atelier',
+    description: 'An art-first split hero with a clean, editorial product grid.',
+  },
+  {
+    id: 'botanical',
+    name: 'Botanical gallery',
+    description: 'Soft, expressive shapes and a gallery-led introduction.',
+  },
+  {
+    id: 'journal',
+    name: 'Studio journal',
+    description: 'A warm story-led layout that brings the making process forward.',
+  },
+  {
+    id: 'editorial',
+    name: 'Kinfolk edit',
+    description: 'A minimal, image-led storefront with generous editorial spacing.',
+  },
+];
 
 export interface FestivalCampaign {
   id: string;

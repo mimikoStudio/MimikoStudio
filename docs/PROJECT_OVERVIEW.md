@@ -12,6 +12,7 @@ Mimiko Studio is a responsive storefront and business-management website for a h
 - **Deployment:** GitHub Actions builds and publishes the Vite output to GitHub Pages.
 - **Routing:** `HashRouter` keeps routes compatible with static GitHub Pages hosting.
 - **State:** React contexts manage cart, site settings, and language preferences.
+- **Storefront presentation:** The admin Theme Studio can publish one of four responsive landing-page layouts, choose site-wide typefaces, and manage the shared color palette.
 
 The app starts in `src/main.tsx`, wraps the site in settings and error-boundary providers, and defines routes in `src/App.tsx`. Shared UI, pages, business services, types, and database SQL are grouped under `src/` and `supabase/`.
 
@@ -104,7 +105,7 @@ npm run dev
 
 The frontend reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Keep these as public-client configuration only; never put a Supabase service-role key in the browser or repository. `.env` is ignored by Git.
 
-The GitHub Actions workflow at `.github/workflows/deploy.yml` runs `npm ci`, attempts the TypeScript check, builds the site, and deploys to GitHub Pages. `vite.config.js` sets the repository base path. The package currently exposes `dev`, `build`, and `typecheck` scripts; no test or lint script is defined in `package.json`.
+The GitHub Actions workflow at `.github/workflows/deploy.yml` runs `npm ci`, requires the TypeScript check to pass, builds the site, and deploys to GitHub Pages. The conflicting Jekyll deployment workflow has been removed. `vite.config.js` sets the repository base path, and `public/404.html` redirects direct project-page requests into the HashRouter URL format. The package currently exposes `dev`, `build`, and `typecheck` scripts; no test or lint script is defined in `package.json`.
 
 ## Current operational status
 

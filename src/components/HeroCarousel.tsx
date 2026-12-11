@@ -4,7 +4,11 @@ import { ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
 import { getActiveHeroBanners, HeroBanner } from '../lib/contentService';
 import { useSiteSettings } from '../context/SiteSettingsContext';
 
-export default function HeroCarousel() {
+interface HeroCarouselProps {
+  featureImage?: { src: string; alt: string };
+}
+
+export default function HeroCarousel({ featureImage }: HeroCarouselProps) {
   const { settings } = useSiteSettings();
   const [banners, setBanners] = useState<HeroBanner[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -73,7 +77,7 @@ export default function HeroCarousel() {
 
   if (loading) {
     return (
-      <div className="relative min-h-screen flex items-center bg-gradient-to-br from-chocolate to-coffee">
+      <div className="home-hero home-hero--loading" role="status" aria-label="Loading featured artwork">
         <div className="absolute inset-0 flex items-center justify-center">
           <div className="spinner-luxury" />
         </div>
@@ -84,10 +88,10 @@ export default function HeroCarousel() {
   // Fallback hero section when no banners are available
   if (banners.length === 0) {
     return (
-      <section className="hero-fallback relative flex items-center overflow-hidden">
+      <section className="hero-fallback home-hero home-hero--fallback relative flex items-center overflow-hidden">
         <div className="hero-fallback__surface absolute inset-0" aria-hidden="true" />
-        <div className="relative z-10 mx-auto grid w-full max-w-7xl items-center gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:px-8 lg:py-24">
-          <div>
+        <div className="home-hero__inner relative z-10 mx-auto grid w-full max-w-7xl items-center gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:px-8 lg:py-24">
+          <div className="home-hero__copy">
             <div className="mb-6 flex items-center gap-3">
               <span className="hero-fallback__rule" aria-hidden="true" />
               <span className="text-xs font-label uppercase tracking-[var(--raw-letter-spacing-wide)] text-gold">Hand-painted, made by hand</span>
@@ -110,12 +114,13 @@ export default function HeroCarousel() {
             </div>
             <p className="mt-6 text-sm text-coffee">{settings.site_tagline}</p>
           </div>
-          <div className="hero-fallback__art" aria-hidden="true">
+          <div className="hero-fallback__art home-hero__art" aria-hidden="true">
+            {featureImage && <img className="hero-fallback__feature-image" src={featureImage.src} alt={featureImage.alt} />}
             <div className="hero-fallback__fabric" />
             <div className="hero-fallback__motif hero-fallback__motif--one" />
             <div className="hero-fallback__motif hero-fallback__motif--two" />
             <div className="hero-fallback__caption">
-              <span>Small batch</span>
+              <span>Original artwork</span>
               <span>Made with intention</span>
             </div>
           </div>
@@ -152,7 +157,7 @@ export default function HeroCarousel() {
   };
 
   return (
-    <section className="relative min-h-screen flex items-center overflow-hidden">
+    <section className="home-hero home-hero--banner relative min-h-screen flex items-center overflow-hidden">
       {/* Background Image */}
       <div className="absolute inset-0">
         <picture>
@@ -180,8 +185,8 @@ export default function HeroCarousel() {
       </div>
 
       {/* Content */}
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-32 w-full">
-        <div className={`max-w-3xl ${getTransitionClass()} ${!isTransitioning ? getActiveClass() : ''}`}>
+      <div className="home-hero__banner-inner relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-32 w-full">
+        <div className={`home-hero__banner-copy max-w-3xl ${getTransitionClass()} ${!isTransitioning ? getActiveClass() : ''}`}>
           {/* Small Label */}
           {currentBanner.subtitle && (
             <div className="flex items-center gap-3 mb-6">

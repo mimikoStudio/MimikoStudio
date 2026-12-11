@@ -10,6 +10,7 @@ import {
   publishThemePreset,
   updateThemePreset,
 } from '../../lib/festivalThemeService';
+import { HOME_DESIGNS } from '../../types/festivalTheme';
 import type { ThemeConfig, ThemePreset } from '../../types/festivalTheme';
 
 type PreviewMode = 'desktop' | 'mobile';
@@ -32,7 +33,7 @@ const colorFields: Array<{ key: keyof ThemeConfig; label: string }> = [
   { key: 'footer_background_color', label: 'Footer' },
 ];
 
-const fontOptions = ['Cormorant Garamond', 'Mukta', 'Mukta Vaani'];
+const fontOptions = ['Cormorant Garamond', 'Playfair Display', 'Lora', 'DM Sans', 'Mukta', 'Mukta Vaani'];
 
 function hexToRgb(hex: string): [number, number, number] | null {
   const normalized = hex.replace('#', '');
@@ -369,6 +370,34 @@ export default function ThemeManager() {
           </section>
 
           <section className="rounded-sm border border-beige/60 bg-pearl p-5">
+            <div className="mb-4">
+              <h3 className="font-heading text-xl text-chocolate">Primary landing page</h3>
+              <p className="mt-1 text-sm text-coffee">Choose the storefront layout visitors see when they open Mimiko Studio.</p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {HOME_DESIGNS.map((design) => (
+                <button
+                  type="button"
+                  key={design.id}
+                  onClick={() => updateConfig('home_design', design.id)}
+                  aria-pressed={(config.home_design || 'atelier') === design.id}
+                  className={`home-design-option${(config.home_design || 'atelier') === design.id ? ' is-selected' : ''}`}
+                >
+                  <span className={`home-design-option__art home-design-option__art--${design.id}`} aria-hidden="true">
+                    <span />
+                    <span />
+                    <span />
+                  </span>
+                  <span className="home-design-option__copy">
+                    <strong>{design.name}</strong>
+                    <span>{design.description}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className="rounded-sm border border-beige/60 bg-pearl p-5">
             <h3 className="mb-4 font-heading text-xl text-chocolate">Colors</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               {colorFields.map(field => (
@@ -396,9 +425,15 @@ export default function ThemeManager() {
                 </select>
               </label>
               <label className="block text-sm font-medium text-chocolate" htmlFor="body-font">
-                Body font
+                Site-wide body font
                 <select id="body-font" className="select-luxury mt-1" value={config.font_body} onChange={event => updateConfig('font_body', event.target.value)}>
-                  {fontOptions.slice(1).map(font => <option key={font} value={font}>{font}</option>)}
+                  {fontOptions.map(font => <option key={font} value={font}>{font}</option>)}
+                </select>
+              </label>
+              <label className="block text-sm font-medium text-chocolate" htmlFor="label-font">
+                Interface and button font
+                <select id="label-font" className="select-luxury mt-1" value={config.font_label} onChange={event => updateConfig('font_label', event.target.value)}>
+                  {fontOptions.map(font => <option key={font} value={font}>{font}</option>)}
                 </select>
               </label>
               <label className="block text-sm font-medium text-chocolate" htmlFor="corner-style">
@@ -440,7 +475,7 @@ export default function ThemeManager() {
               </div>
             </div>
             <div className={`theme-preview-frame ${previewMode === 'mobile' ? 'theme-preview-frame--mobile' : ''}`}>
-              <div className="theme-preview" style={previewStyle} data-theme-mode={config.mode}>
+              <div className={`theme-preview theme-preview--${config.home_design || 'atelier'}`} style={previewStyle} data-theme-mode={config.mode}>
                 <div className="theme-preview__header">
                   <span className="font-heading text-xl">Mimiko Studio</span>
                   <span className="theme-preview__nav">Collections&nbsp;&nbsp; Shop&nbsp;&nbsp; Our Story</span>

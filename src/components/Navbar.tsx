@@ -1,167 +1,163 @@
-import { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, Search, Heart, ShoppingBag, User } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useSiteSettings } from '../context/SiteSettingsContext';
 import { useI18n } from '../i18n/I18nContext';
 import LanguageSwitcher from './LanguageSwitcher';
 
 const navLinks = [
-  { labelKey: 'nav.home', icon: '🏠', path: '/' },
-  { labelKey: 'nav.shop', icon: '🛍️', path: '/shop' },
-  { labelKey: 'nav.customCreations', icon: '🎨', path: '/custom-creations' },
-  { labelKey: 'nav.signatureCollections', icon: '💎', path: '/signature-collections' },
-  { labelKey: 'nav.bookAppointment', icon: '📅', path: '/book-appointment' },
-  { labelKey: 'nav.ourStory', icon: '🐼', path: '/our-story' },
-  { labelKey: 'nav.gallery', icon: '📸', path: '/gallery' },
-  { labelKey: 'nav.contact', icon: '💌', path: '/contact' },
-];
+  { labelKey: 'home', path: '/' },
+  { labelKey: 'shop', path: '/shop' },
+  { labelKey: 'signatureCollections', path: '/signature-collections' },
+  { labelKey: 'customCreations', path: '/custom-creations' },
+  { labelKey: 'bookAppointment', path: '/book-appointment' },
+  { labelKey: 'ourStory', path: '/our-story' },
+  { labelKey: 'gallery', path: '/gallery' },
+  { labelKey: 'contact', path: '/contact' },
+] as const;
 
 export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [logoFailed, setLogoFailed] = useState(false);
   const { totalItems } = useCart();
   const { settings } = useSiteSettings();
   const { t } = useI18n();
   const location = useLocation();
+  const navigate = useNavigate();
 
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 50);
-    window.addEventListener('scroll', handleScroll);
+    const handleScroll = () => setIsScrolled(window.scrollY > 24);
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   useEffect(() => {
     setIsMobileOpen(false);
+    setIsSearchOpen(false);
   }, [location]);
 
-  // Listen for settings updates
   useEffect(() => {
-    const handleSettingsUpdate = () => {
-      console.log('🎨 Navbar: Settings updated, re-rendering...');
-      // Force re-render by updating state
-      setIsScrolled(window.scrollY > 50);
-    };
+    setLogoFailed(false);
+  }, [settings.logo_url]);
 
-    window.addEventListener('settingsUpdated', handleSettingsUpdate);
-    return () => window.removeEventListener('settingsUpdated', handleSettingsUpdate);
-  }, []);
-
-  const isHome = location.pathname === '/';
-  const isSolid = isScrolled || !isHome;
-  const navBg = isSolid ? 'bg-ivory/95 nav-glass shadow-luxury' : 'bg-transparent';
-  const textColor = isSolid ? 'text-chocolate' : 'text-white';
-  const accentColor = isSolid ? 'text-gold' : 'text-champagne-light';
+  const submitSearch = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const query = searchQuery.trim();
+    navigate(query ? `/shop?search=${encodeURIComponent(query)}` : '/shop');
+    setIsSearchOpen(false);
+    setSearchQuery('');
+  };
 
   return (
-    <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${navBg}`}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-20">
-          {/* Logo */}
-          <Link to="/" className="flex items-center gap-3 group">
-            {settings.logo_url ? (
-              <img 
-                src={settings.logo_url} 
-                alt={settings.site_name}
-                className="h-11 w-auto object-contain"
-                onError={(e) => {
-                  e.currentTarget.style.display = 'none';
-                  const parent = e.currentTarget.parentElement;
-                  if (parent) {
-                    const fallback = document.createElement('div');
-                    fallback.className = 'w-11 h-11 rounded-full bg-gradient-to-br from-cream to-beige/50 flex items-center justify-center border border-gold/20';
-                    fallback.innerHTML = '<span class="text-xl" role="img" aria-label="Mimiko Studio">🎨</span>';
-                    parent.insertBefore(fallback, parent.firstChild);
-                  }
-                }}
-              />
-            ) : (
-              <div className="w-11 h-11 rounded-full bg-gradient-to-br from-cream to-beige/50 flex items-center justify-center border border-gold/20 group-hover:border-gold/40 transition-all shadow-sm">
-                <span className="text-xl" role="img" aria-label="Mimiko Studio">🎨</span>
-              </div>
-            )}
-            <div className="hidden sm:block">
-              <h1 className={`font-heading text-xl font-semibold tracking-wide ${textColor}`}>
-                {settings.site_name}
-              </h1>
-              <p className={`text-[10px] tracking-[0.25em] uppercase ${accentColor}`}>
-                {settings.site_tagline || 'Fabric Art'}
-              </p>
-            </div>
-          </Link>
+    <nav className={`nav-shell nav-glass${isScrolled ? ' is-scrolled' : ''}`} aria-label="Main navigation">
+      <div className="nav-shell__inner">
+        <Link to="/" className="nav-brand" aria-label={`${settings.site_name} home`}>
+          {settings.logo_url && !logoFailed ? (
+            <img
+              src={settings.logo_url}
+              alt=""
+              className="nav-brand__logo"
+              onError={() => setLogoFailed(true)}
+            />
+          ) : (
+            <span className="nav-brand__mark" aria-hidden="true">M</span>
+          )}
+          <span className="nav-brand__copy">
+            <span className="nav-brand__name">{settings.site_name}</span>
+            <span className="nav-brand__tagline">{settings.site_tagline || 'Paint · Create · Be You'}</span>
+          </span>
+        </Link>
 
-          {/* Desktop Navigation */}
-          <div className="hidden xl:flex items-center gap-6">
-            {navLinks.map(link => (
-              <Link
-                key={link.path}
-                to={link.path}
-                className={`relative text-xs font-label tracking-[0.08em] transition-colors duration-300 hover:text-gold ${textColor} ${
-                  location.pathname === link.path ? 'text-gold' : ''
-                }`}
-              >
-                {link.icon} {(t as any)[link.labelKey.split('.')[0]][link.labelKey.split('.')[1]]}
-                {location.pathname === link.path && (
-                  <span className="absolute -bottom-1 left-0 right-0 h-0.5 bg-gold rounded-full" />
-                )}
-              </Link>
-            ))}
-          </div>
-
-          {/* Right Actions */}
-          <div className="flex items-center gap-3">
-            <LanguageSwitcher />
-            <button className={`hidden md:flex items-center justify-center w-9 h-9 rounded-full transition-all hover:bg-gold/10 ${textColor}`} aria-label="Search">
-              <Search size={16} />
-            </button>
-            <Link to="/shop" className={`hidden md:flex items-center justify-center w-9 h-9 rounded-full transition-all hover:bg-gold/10 ${textColor}`} aria-label="Wishlist">
-              <Heart size={16} />
-            </Link>
-            <Link to="/cart" className={`relative flex items-center justify-center w-9 h-9 rounded-full transition-all hover:bg-gold/10 ${textColor}`} aria-label="Shopping bag">
-              <ShoppingBag size={16} />
-              {totalItems > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-blush text-white text-[9px] rounded-full flex items-center justify-center font-medium">
-                  {totalItems}
-                </span>
-              )}
-            </Link>
-            <Link to="/admin/login" className={`hidden md:flex items-center justify-center w-9 h-9 rounded-full transition-all hover:bg-gold/10 ${textColor}`} aria-label="Account">
-              <User size={16} />
-            </Link>
-
-            {/* Mobile Menu Toggle */}
-            <button
-              className={`xl:hidden flex items-center justify-center w-9 h-9 rounded-full transition-all ${textColor}`}
-              onClick={() => setIsMobileOpen(!isMobileOpen)}
-              aria-label="Toggle menu"
+        <div className="nav-desktop-links">
+          {navLinks.map((link) => (
+            <Link
+              key={link.path}
+              to={link.path}
+              aria-current={location.pathname === link.path ? 'page' : undefined}
+              className={`nav-link${location.pathname === link.path ? ' is-active' : ''}`}
             >
-              {isMobileOpen ? <X size={20} /> : <Menu size={20} />}
-            </button>
-          </div>
+              {t.nav[link.labelKey]}
+            </Link>
+          ))}
+        </div>
+
+        <div className="nav-actions">
+          <div className="nav-language"><LanguageSwitcher /></div>
+          <button
+            type="button"
+            className="nav-icon-button nav-search-toggle"
+            onClick={() => {
+              setIsSearchOpen((open) => !open);
+              setIsMobileOpen(false);
+            }}
+            aria-label={t.nav.search}
+            aria-expanded={isSearchOpen}
+            aria-controls="site-search-panel"
+          >
+            {isSearchOpen ? <X size={18} aria-hidden="true" /> : <Search size={18} aria-hidden="true" />}
+          </button>
+          <Link to="/admin/login" className="nav-icon-button nav-account-link" aria-label={t.nav.account}>
+            <User size={18} aria-hidden="true" />
+          </Link>
+          <Link to="/cart" className="nav-icon-button nav-cart-link" aria-label={`${t.cart.title}${totalItems > 0 ? `, ${totalItems} items` : ''}`}>
+            <ShoppingBag size={18} aria-hidden="true" />
+            {totalItems > 0 && <span className="nav-cart-count">{totalItems}</span>}
+          </Link>
+          <button
+            type="button"
+            className="nav-icon-button nav-menu-toggle"
+            onClick={() => {
+              setIsMobileOpen((open) => !open);
+              setIsSearchOpen(false);
+            }}
+            aria-label={isMobileOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={isMobileOpen}
+            aria-controls="mobile-navigation"
+          >
+            {isMobileOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
+          </button>
         </div>
       </div>
 
-      {/* Mobile Menu */}
+      {isSearchOpen && (
+        <div id="site-search-panel" className="nav-search-panel">
+          <form role="search" onSubmit={submitSearch}>
+            <label htmlFor="site-product-search" className="sr-only">Search handmade pieces</label>
+            <Search size={18} aria-hidden="true" />
+            <input
+              id="site-product-search"
+              type="search"
+              autoFocus
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder={t.nav.search}
+            />
+            <button type="submit" className="btn-primary">Search</button>
+          </form>
+        </div>
+      )}
+
       {isMobileOpen && (
-        <div className="xl:hidden bg-ivory border-t border-beige/30 animate-fade-in shadow-luxury-lg">
-          <div className="px-4 py-6 space-y-1 max-h-[80vh] overflow-y-auto">
-            {navLinks.map(link => (
-              <Link
-                key={link.path}
-                to={link.path}
-                className={`block text-sm font-label tracking-[0.08em] py-3 px-4 rounded-sm border-b border-cream/50 transition-all hover:bg-cream/50 hover:text-gold ${textColor} ${
-                  location.pathname === link.path ? 'text-gold bg-cream/30' : ''
-                }`}
-              >
-                {link.icon} {(t as any)[link.labelKey.split('.')[0]][link.labelKey.split('.')[1]]}
-              </Link>
-            ))}
-            <div className="pt-4 flex items-center gap-4 px-4">
-              <LanguageSwitcher />
-              <Link to="/admin/login" className="text-xs text-coffee/60 hover:text-gold transition-colors">
-                👤 {(t as any).nav.account}
-              </Link>
-            </div>
+        <div id="mobile-navigation" className="nav-mobile-panel">
+          {navLinks.map((link) => (
+            <Link
+              key={link.path}
+              to={link.path}
+              aria-current={location.pathname === link.path ? 'page' : undefined}
+              className={`nav-mobile-link${location.pathname === link.path ? ' is-active' : ''}`}
+            >
+              {t.nav[link.labelKey]}
+            </Link>
+          ))}
+          <div className="nav-mobile-panel__footer">
+            <LanguageSwitcher />
+            <Link to="/admin/login">{t.nav.account}</Link>
           </div>
         </div>
       )}

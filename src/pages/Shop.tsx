@@ -1,11 +1,9 @@
-import { useMemo, useState } from 'react';
-import { Heart, Search, ShoppingBag, SlidersHorizontal } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { useCart } from '../context/CartContext';
+import { useEffect, useMemo, useState } from 'react';
+import { Search, SlidersHorizontal } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useI18n } from '../i18n/I18nContext';
-import { createWhatsAppLink } from '../lib/supabase';
-import { getImageUrl } from '../lib/imageUtils';
 import { useProducts, useCategories } from '../hooks/useData';
+import ProductCard from '../components/storefront/ProductCard';
 
 type SortOption = 'featured' | 'price-ascending' | 'price-descending' | 'newest';
 
@@ -16,19 +14,12 @@ const sortOptions: { value: SortOption; label: string }[] = [
   { value: 'newest', label: 'Newest' },
 ];
 
-const currencyFormatter = new Intl.NumberFormat('en-IN', {
-  style: 'currency',
-  currency: 'INR',
-  maximumFractionDigits: 0,
-});
-
 export default function Shop() {
-  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [searchParams] = useSearchParams();
+  const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || 'all');
   const [sortBy, setSortBy] = useState<SortOption>('featured');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(searchParams.get('search') || '');
   const [showFilters, setShowFilters] = useState(false);
-  const [announcement, setAnnouncement] = useState('');
-  const { addItem, toggleWishlist, isInWishlist } = useCart();
   const { language, t } = useI18n();
 
   const { categories } = useCategories();
@@ -36,6 +27,11 @@ export default function Shop() {
     category: selectedCategory !== 'all' ? selectedCategory : undefined,
     search: searchQuery || undefined,
   });
+
+  useEffect(() => {
+    setSelectedCategory(searchParams.get('category') || 'all');
+    setSearchQuery(searchParams.get('search') || '');
+  }, [searchParams]);
 
   const sortedProducts = useMemo(() => [...products].sort((a, b) => {
     if (sortBy === 'price-ascending') return a.price - b.price;
@@ -48,16 +44,6 @@ export default function Shop() {
     if (language === 'hi') return hindi || english;
     if (language === 'gu') return gujarati || english;
     return english;
-  };
-
-  const handleAddToCart = async (productId: string, productName: string) => {
-    const product = products.find((item) => item.id === productId);
-    if (!product) return;
-
-    const result = await addItem(product, 1);
-    setAnnouncement(result.success
-      ? `${t.common.success}: ${productName}`
-      : result.message || t.common.error);
   };
 
   return (
@@ -144,8 +130,6 @@ export default function Shop() {
             ))}
           </div>
 
-          <p className="sr-only" aria-live="polite">{announcement}</p>
-
           {loading ? (
             <div className="shop-products-grid" role="status" aria-label={t.common.loading}>
               {Array.from({ length: 8 }, (_, index) => (
@@ -175,96 +159,7 @@ export default function Shop() {
             </div>
           ) : (
             <div className="shop-products-grid">
-              {sortedProducts.map((product) => {
-                const image = getImageUrl(product.images?.[0]?.image_url);
-                const productName = localized(product.name, product.name_hi, product.name_gu);
-                const categoryName = product.category
-                  ? localized(product.category.name, product.category.name_hi, product.category.name_gu)
-                  : 'Fabric Art';
-                const salePrice = product.sale_price;
-                const isOnSale = salePrice !== null && salePrice < product.price;
-                const price = isOnSale && salePrice !== null ? salePrice : product.price;
-                const inWishlist = isInWishlist(product.id);
-
-                return (
-                  <article key={product.id} className="shop-product-card">
-                    <Link
-                      to={`/product/${product.slug}`}
-                      className="shop-product-card__image-link"
-                      aria-label={`${t.product.viewDetails}: ${productName}`}
-                    >
-                      <div className="shop-product-card__image">
-                        <div className="product-image-placeholder" aria-hidden="true" />
-                        {image && (
-                          <img
-                            src={image}
-                            alt={product.images?.[0]?.alt_text || productName}
-                            loading="lazy"
-                            onError={(event) => event.currentTarget.remove()}
-                          />
-                        )}
-                        {product.is_new_arrival && <span className="shop-product-card__badge">New</span>}
-                        {isOnSale && <span className="shop-product-card__badge shop-product-card__badge--sale">Sale</span>}
-                      </div>
-                    </Link>
-
-                    <div className="shop-product-card__details">
-                      <p className="font-label text-xs uppercase tracking-[var(--raw-letter-spacing-caption)] text-gold">{categoryName}</p>
-                      <div className="mt-1 flex items-start justify-between gap-2">
-                        <h2 className="min-w-0 font-heading text-xl font-medium text-chocolate">
-                          <Link to={`/product/${product.slug}`} className="shop-product-card__title">
-                            {productName}
-                          </Link>
-                        </h2>
-                        <button
-                          type="button"
-                          className="shop-wishlist-button"
-                          onClick={() => toggleWishlist(product.id)}
-                          aria-label={inWishlist ? t.product.removeWishlist : t.product.addWishlist}
-                          aria-pressed={inWishlist}
-                        >
-                          <Heart size={18} aria-hidden="true" className={inWishlist ? 'fill-current' : ''} />
-                        </button>
-                      </div>
-
-                      <div className="mt-2 flex items-baseline gap-2">
-                        <span className="font-label text-base font-medium text-chocolate">{currencyFormatter.format(price)}</span>
-                        {isOnSale && (
-                          <span className="font-label text-sm text-coffee line-through">{currencyFormatter.format(product.price)}</span>
-                        )}
-                      </div>
-
-                      {product.colors?.length > 0 && (
-                        <div className="mt-3 flex flex-wrap gap-2" aria-label={t.product.color}>
-                          {product.colors.slice(0, 3).map((color) => (
-                            <span key={color} className="shop-color-tag">{color}</span>
-                          ))}
-                        </div>
-                      )}
-
-                      <div className="mt-4 flex gap-2">
-                        <button
-                          type="button"
-                          className="btn-primary shop-add-button"
-                          onClick={() => void handleAddToCart(product.id, productName)}
-                          disabled={product.stock_quantity <= 0}
-                        >
-                          <ShoppingBag size={15} aria-hidden="true" />
-                          {product.stock_quantity > 0 ? t.product.addToCart : t.product.outOfStock}
-                        </button>
-                      </div>
-                      <a
-                        href={createWhatsAppLink(`Hi! I'm interested in: ${productName} (${currencyFormatter.format(price)})`)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="shop-whatsapp-link"
-                      >
-                        {t.product.inquireOnWhatsApp}
-                      </a>
-                    </div>
-                  </article>
-                );
-              })}
+              {sortedProducts.map((product) => <ProductCard key={product.id} product={product} showWhatsApp />)}
             </div>
           )}
         </div>

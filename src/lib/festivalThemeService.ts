@@ -22,6 +22,7 @@ export const CLASSIC_IVORY_THEME: ThemeConfig = {
   font_heading: 'Cormorant Garamond',
   font_body: 'Mukta',
   font_label: 'Mukta',
+  home_design: 'atelier',
   corner_style: 'soft',
   mode: 'light',
 };
@@ -52,6 +53,7 @@ export const BUILT_IN_THEME_PRESETS: Array<{ name: string; description: string; 
       footer_background_color: '#15100C',
       text_inverse_color: '#F6EAD4',
       button_text_color: '#211812',
+      home_design: 'editorial',
       corner_style: 'rounded',
       mode: 'dark',
     },
@@ -76,6 +78,7 @@ export const BUILT_IN_THEME_PRESETS: Array<{ name: string; description: string; 
       footer_background_color: '#44271E',
       text_inverse_color: '#FAF4E8',
       button_text_color: '#FAF4E8',
+      home_design: 'botanical',
       corner_style: 'soft',
       mode: 'light',
     },
@@ -83,7 +86,10 @@ export const BUILT_IN_THEME_PRESETS: Array<{ name: string; description: string; 
 ];
 
 const FONT_OPTIONS: Record<string, string> = {
-  'Cormorant Garamond': '"Cormorant Garamond", Georgia, serif',
+  'Cormorant Garamond': '"Cormorant Garamond", "Mukta", "Mukta Vaani", "Noto Sans Devanagari", "Noto Sans Gujarati", Georgia, serif',
+  'Playfair Display': '"Playfair Display", "Mukta", "Mukta Vaani", "Noto Sans Devanagari", "Noto Sans Gujarati", Georgia, serif',
+  Lora: 'Lora, "Mukta", "Mukta Vaani", "Noto Sans Devanagari", "Noto Sans Gujarati", Georgia, serif',
+  'DM Sans': '"DM Sans", "Mukta", "Mukta Vaani", "Noto Sans Devanagari", "Noto Sans Gujarati", sans-serif',
   Mukta: '"Mukta", "Mukta Vaani", "Noto Sans Devanagari", "Noto Sans Gujarati", sans-serif',
   'Mukta Vaani': '"Mukta Vaani", "Mukta", "Noto Sans Gujarati", "Noto Sans Devanagari", sans-serif',
 };
@@ -93,6 +99,9 @@ export function normalizeThemeConfig(config?: Partial<ThemeConfig> | null): Them
   normalized.font_heading = FONT_OPTIONS[normalized.font_heading || ''] ? normalized.font_heading : CLASSIC_IVORY_THEME.font_heading;
   normalized.font_body = FONT_OPTIONS[normalized.font_body || ''] ? normalized.font_body : CLASSIC_IVORY_THEME.font_body;
   normalized.font_label = FONT_OPTIONS[normalized.font_label || ''] ? normalized.font_label : CLASSIC_IVORY_THEME.font_label;
+  normalized.home_design = ['atelier', 'botanical', 'journal', 'editorial'].includes(normalized.home_design || '')
+    ? normalized.home_design
+    : 'atelier';
   normalized.corner_style = ['sharp', 'soft', 'rounded'].includes(normalized.corner_style || '')
     ? normalized.corner_style
     : 'soft';
@@ -566,6 +575,7 @@ export function applyThemeToDocument(config: ThemeConfig) {
         };
 
   root.dataset.themeMode = theme.mode || 'light';
+  root.dataset.homeDesign = theme.home_design || 'atelier';
   root.style.colorScheme = theme.mode || 'light';
   root.style.setProperty('--color-primary', theme.primary_color);
   root.style.setProperty('--color-secondary', theme.secondary_color);
@@ -586,6 +596,8 @@ export function applyThemeToDocument(config: ThemeConfig) {
   root.style.setProperty('--color-button-text', theme.button_text_color || theme.text_inverse_color || '#FAF4E8');
   root.style.setProperty('--type-heading', FONT_OPTIONS[theme.font_heading || ''] || FONT_OPTIONS['Cormorant Garamond']);
   root.style.setProperty('--type-body', FONT_OPTIONS[theme.font_body || ''] || FONT_OPTIONS.Mukta);
+  root.style.setProperty('--type-body-hindi', FONT_OPTIONS[theme.font_body || ''] || FONT_OPTIONS.Mukta);
+  root.style.setProperty('--type-body-gujarati', FONT_OPTIONS[theme.font_body || ''] || FONT_OPTIONS.Mukta);
   root.style.setProperty('--type-label', FONT_OPTIONS[theme.font_label || ''] || FONT_OPTIONS.Mukta);
   root.style.setProperty('--radius-card', radius);
   root.style.setProperty('--radius-control', radius);

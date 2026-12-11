@@ -19,6 +19,41 @@ export interface TranslationDictionary {
     search: string;
     wishlist: string;
   };
+
+  home: {
+    promiseHandPainted: string;
+    promiseSmallBatch: string;
+    promisePersonal: string;
+    promiseDelivery: string;
+    categoriesEyebrow: string;
+    categoriesTitle: string;
+    allCollections: string;
+    discover: string;
+    freshEyebrow: string;
+    freshTitle: string;
+    shopAll: string;
+    productsLoadError: string;
+    browseShop: string;
+    noProducts: string;
+    exploreShop: string;
+    aboutEyebrow: string;
+    storyTitle: string;
+    storyTitleSecond: string;
+    storyDescription: string;
+    meetStudio: string;
+    customEyebrow: string;
+    customTitle: string;
+    customDescription: string;
+    customCta: string;
+    wearableArt: string;
+    wearableArtDescription: string;
+    bagsAccessories: string;
+    bagsAccessoriesDescription: string;
+    personalGifts: string;
+    personalGiftsDescription: string;
+    customCreations: string;
+    customCreationsDescription: string;
+  };
   
   // Common
   common: {
@@ -67,6 +102,9 @@ export interface TranslationDictionary {
     addWishlist: string;
     removeWishlist: string;
     share: string;
+    newArrival: string;
+    studioPick: string;
+    sale: string;
   };
   
   // Cart
@@ -233,6 +271,40 @@ export const translations: Record<Language, TranslationDictionary> = {
       search: 'Search',
       wishlist: 'Wishlist',
     },
+    home: {
+      promiseHandPainted: 'Painted by hand',
+      promiseSmallBatch: 'Made in small batches',
+      promisePersonal: 'Made to feel personal',
+      promiseDelivery: 'Thoughtful delivery',
+      categoriesEyebrow: 'Explore the studio',
+      categoriesTitle: 'Art for the everyday',
+      allCollections: 'All collections',
+      discover: 'Discover',
+      freshEyebrow: 'One of a kind, by design',
+      freshTitle: 'Fresh from the studio',
+      shopAll: 'Shop all pieces',
+      productsLoadError: 'We couldn’t load the latest pieces right now.',
+      browseShop: 'Browse the shop',
+      noProducts: 'New handmade pieces are on their way.',
+      exploreShop: 'Explore the shop',
+      aboutEyebrow: 'A little about our studio',
+      storyTitle: 'Made slowly.',
+      storyTitleSecond: 'Made to be loved.',
+      storyDescription: 'At {studio}, fabric becomes a canvas. Each piece is painted by hand in small batches, bringing thoughtful detail and a touch of everyday artistry to the things you wear and use.',
+      meetStudio: 'Meet the studio',
+      customEyebrow: 'Bring your idea to life',
+      customTitle: 'Something personal starts with a little imagination.',
+      customDescription: 'Tell us what you’re dreaming of. We’ll make it together, one careful brushstroke at a time.',
+      customCta: 'Create something custom',
+      wearableArt: 'Wearable art',
+      wearableArtDescription: 'Clothing painted one brushstroke at a time.',
+      bagsAccessories: 'Bags & accessories',
+      bagsAccessoriesDescription: 'Everyday pieces made unmistakably yours.',
+      personalGifts: 'Gifts with a story',
+      personalGiftsDescription: 'Personal pieces made to be kept and loved.',
+      customCreations: 'Custom creations',
+      customCreationsDescription: 'Your idea, brought to life by hand.',
+    },
     common: {
       loading: 'Loading...',
       error: 'Error',
@@ -277,6 +349,9 @@ export const translations: Record<Language, TranslationDictionary> = {
       addWishlist: 'Add to Wishlist',
       removeWishlist: 'Remove from Wishlist',
       share: 'Share',
+      newArrival: 'New',
+      studioPick: 'Studio pick',
+      sale: 'Sale',
     },
     cart: {
       title: 'Shopping Cart',
@@ -426,6 +501,40 @@ export const translations: Record<Language, TranslationDictionary> = {
       search: 'खोजें',
       wishlist: 'विशलिस्ट',
     },
+    home: {
+      promiseHandPainted: 'हाथ से चित्रित',
+      promiseSmallBatch: 'छोटे बैच में बनाया गया',
+      promisePersonal: 'आपके लिए खास बनाया गया',
+      promiseDelivery: 'सावधानी से डिलीवरी',
+      categoriesEyebrow: 'स्टूडियो देखें',
+      categoriesTitle: 'हर दिन के लिए कला',
+      allCollections: 'सभी संग्रह',
+      discover: 'खोजें',
+      freshEyebrow: 'हर रचना अनोखी',
+      freshTitle: 'स्टूडियो से नई रचनाएँ',
+      shopAll: 'सभी रचनाएँ देखें',
+      productsLoadError: 'अभी नई रचनाएँ लोड नहीं हो सकीं।',
+      browseShop: 'दुकान देखें',
+      noProducts: 'नई हस्तनिर्मित रचनाएँ जल्द आ रही हैं।',
+      exploreShop: 'दुकान देखें',
+      aboutEyebrow: 'हमारे स्टूडियो के बारे में',
+      storyTitle: 'धीरे-धीरे बनाया।',
+      storyTitleSecond: 'प्यार से सँजोने के लिए।',
+      storyDescription: '{studio} में कपड़ा एक कैनवास बन जाता है। हर रचना छोटे बैच में हाथ से रंगी जाती है, और आपके रोज़मर्रा के पहनावे और उपयोग में कलात्मकता का स्पर्श जोड़ती है।',
+      meetStudio: 'स्टूडियो से मिलें',
+      customEyebrow: 'अपने विचार को साकार करें',
+      customTitle: 'कुछ खास, थोड़ी कल्पना से शुरू होता है।',
+      customDescription: 'आप क्या बनवाना चाहते हैं, हमें बताइए। हम हर सावधान ब्रशस्ट्रोक के साथ इसे मिलकर बनाएँगे।',
+      customCta: 'कस्टम रचना बनवाएँ',
+      wearableArt: 'पहनने योग्य कला',
+      wearableArtDescription: 'हर ब्रशस्ट्रोक से चित्रित कपड़े।',
+      bagsAccessories: 'बैग और एक्सेसरीज़',
+      bagsAccessoriesDescription: 'रोज़मर्रा की चीज़ें, आपके अपने अंदाज़ में।',
+      personalGifts: 'कहानी वाले उपहार',
+      personalGiftsDescription: 'ऐसी खास रचनाएँ जिन्हें सँजोकर रखा जाए।',
+      customCreations: 'कस्टम रचनाएँ',
+      customCreationsDescription: 'आपका विचार, हाथों से साकार।',
+    },
     common: {
       loading: 'लोड हो रहा है...',
       error: 'त्रुटि',
@@ -470,6 +579,9 @@ export const translations: Record<Language, TranslationDictionary> = {
       addWishlist: 'विशलिस्ट में जोड़ें',
       removeWishlist: 'विशलिस्ट से हटाएं',
       share: 'शेयर करें',
+      newArrival: 'नया',
+      studioPick: 'स्टूडियो की पसंद',
+      sale: 'सेल',
     },
     cart: {
       title: 'शॉपिंग कार्ट',
@@ -619,6 +731,40 @@ export const translations: Record<Language, TranslationDictionary> = {
       search: 'શોધો',
       wishlist: 'વિશલિસ્ટ',
     },
+    home: {
+      promiseHandPainted: 'હાથથી રંગેલી',
+      promiseSmallBatch: 'નાના બેચમાં બનાવેલી',
+      promisePersonal: 'તમારા માટે ખાસ',
+      promiseDelivery: 'કાળજીપૂર્વક ડિલિવરી',
+      categoriesEyebrow: 'સ્ટુડિયો જુઓ',
+      categoriesTitle: 'દરરોજ માટે કલા',
+      allCollections: 'બધા સંગ્રહ',
+      discover: 'શોધો',
+      freshEyebrow: 'દરેક રચના અનોખી',
+      freshTitle: 'સ્ટુડિયોની નવી રચનાઓ',
+      shopAll: 'બધી રચનાઓ ખરીદો',
+      productsLoadError: 'હાલમાં નવી રચનાઓ લોડ થઈ શકી નથી.',
+      browseShop: 'દુકાન જુઓ',
+      noProducts: 'નવી હસ્તનિર્મિત રચનાઓ ટૂંક સમયમાં આવશે.',
+      exploreShop: 'દુકાન જુઓ',
+      aboutEyebrow: 'અમારા સ્ટુડિયો વિશે',
+      storyTitle: 'ધીમે ધીમે બનાવેલી.',
+      storyTitleSecond: 'પ્રેમથી સાચવવા જેવી.',
+      storyDescription: '{studio}માં કાપડ કેનવાસ બની જાય છે. દરેક રચના નાના બેચમાં હાથથી રંગાય છે અને તમે પહેરો કે વાપરો તેમાં રોજિંદી કલાનો સ્પર્શ ઉમેરે છે.',
+      meetStudio: 'સ્ટુડિયોને મળો',
+      customEyebrow: 'તમારા વિચારને સાકાર કરો',
+      customTitle: 'કંઈક ખાસ, થોડી કલ્પનાથી શરૂ થાય છે.',
+      customDescription: 'તમે શું બનાવવા માંગો છો તે અમને કહો. દરેક કાળજીભર્યા બ્રશસ્ટ્રોક સાથે આપણે સાથે મળીને બનાવશું.',
+      customCta: 'કસ્ટમ રચના બનાવો',
+      wearableArt: 'પહેરવા યોગ્ય કલા',
+      wearableArtDescription: 'દરેક બ્રશસ્ટ્રોકથી રંગેલા કપડાં.',
+      bagsAccessories: 'બેગ અને એસેસરીઝ',
+      bagsAccessoriesDescription: 'રોજિંદી વસ્તુઓ, તમારા અનોખા અંદાજમાં.',
+      personalGifts: 'કથા સાથેની ભેટ',
+      personalGiftsDescription: 'સાચવી રાખવા જેવી વ્યક્તિગત રચનાઓ.',
+      customCreations: 'કસ્ટમ રચનાઓ',
+      customCreationsDescription: 'તમારો વિચાર, હાથથી સાકાર.',
+    },
     common: {
       loading: 'લોડ થઈ રહ્યું છે...',
       error: 'ભૂલ',
@@ -663,6 +809,9 @@ export const translations: Record<Language, TranslationDictionary> = {
       addWishlist: 'વિશલિસ્ટમાં ઉમેરો',
       removeWishlist: 'વિશલિસ્ટમાંથી કાઢો',
       share: 'શેર કરો',
+      newArrival: 'નવું',
+      studioPick: 'સ્ટુડિયોની પસંદ',
+      sale: 'સેલ',
     },
     cart: {
       title: 'શોપિંગ કાર્ટ',
