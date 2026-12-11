@@ -39,7 +39,7 @@ You'll see a **Database Debug Panel** at the top showing:
 **Solution:**
 1. Check if Supabase credentials are correct
 2. Verify Supabase project is active
-3. Check `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env`
+3. Check `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local`
 
 ### Case 2: Debug panel shows "✅ Database connection successful" but product count is 0
 

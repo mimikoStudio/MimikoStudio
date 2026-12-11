@@ -53,8 +53,8 @@ Value: https://YOUR_PROJECT_REF.supabase.co
 
 **Secret 2:**
 ```
-Name: VITE_SUPABASE_ANON_KEY
-Value: YOUR_SUPABASE_ANON_KEY
+Name: VITE_SUPABASE_PUBLISHABLE_KEY
+Value: YOUR_SUPABASE_PUBLISHABLE_KEY
 ```
 
 ### Step 3: Push Your Code
@@ -178,7 +178,7 @@ After deployment, verify:
 **Solution**:
 1. Run database migration
 2. Check Supabase URL in secrets
-3. Verify anon key is correct
+3. Verify the publishable key is correct
 
 ### Issue: Images Not Loading
 **Solution**:

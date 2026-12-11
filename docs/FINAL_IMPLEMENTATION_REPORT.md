@@ -293,7 +293,7 @@ Run the migration scripts in Supabase SQL Editor:
 Ensure `.env` file contains:
 ```env
 VITE_SUPABASE_URL=your_supabase_url
-VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+VITE_SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
 ```
 
 ### Step 3: Build & Deploy

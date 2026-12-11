@@ -47,15 +47,16 @@ GitHub Actions needs your Supabase credentials to build the site.
 - **Value**: `https://YOUR_PROJECT_REF.supabase.co`
 - Click **Add secret**
 
-#### Secret 2: VITE_SUPABASE_ANON_KEY
-- **Name**: `VITE_SUPABASE_ANON_KEY`
-- **Value**: `YOUR_SUPABASE_ANON_KEY`
+#### Secret 2: VITE_SUPABASE_PUBLISHABLE_KEY
+- **Name**: `VITE_SUPABASE_PUBLISHABLE_KEY`
+- **Value**: Your Supabase `sb_publishable_...` key from Project Settings → API Keys
 - Click **Add secret**
 
 ⚠️ **Important**: 
 - Never commit `.env` files to Git
 - These secrets are only used during GitHub Actions build
-- The anon key is safe to expose (it's protected by RLS)
+- The publishable key is intended for browser use; protect data with RLS
+- Never use a secret/service-role key in the browser or GitHub Pages build
 
 ---
 
@@ -284,7 +285,7 @@ GitHub Actions will automatically rebuild and redeploy your site.
 **Problem**: "Failed to fetch" errors
 
 **Solutions**:
-1. Verify Supabase URL and anon key in GitHub secrets
+1. Verify Supabase URL and publishable key in GitHub secrets
 2. Check Supabase project is active
 3. Run database migration
 4. Check browser console for specific errors
@@ -355,7 +356,7 @@ In your domain registrar, add:
 ### What's Safe to Expose
 
 - ✅ Supabase URL (public)
-- ✅ Supabase anon key (protected by RLS)
+- ✅ Supabase publishable key (keep database access protected by RLS)
 - ✅ Website code (public repository)
 
 ### What's NOT Safe

@@ -311,7 +311,7 @@ export default function DebugPanel() {
             <ul className="text-xs text-coffee/70 space-y-1 list-disc list-inside">
               <li>If you see "row-level security" error, run the RLS fix SQL in Supabase</li>
               <li>If you see "relation does not exist", run the database migration SQL</li>
-              <li>Check that your Supabase URL and anon key are correct</li>
+              <li>Check that your Supabase URL and publishable key are correct</li>
               <li>Verify that your Supabase project is active</li>
             </ul>
           </div>

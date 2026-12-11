@@ -103,7 +103,7 @@ npm install
 npm run dev
 ```
 
-The frontend reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Keep these as public-client configuration only; never put a Supabase service-role key in the browser or repository. `.env` is ignored by Git.
+The frontend reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. Use the publishable key from Supabase Project Settings → API Keys; never put a secret/service-role key in the browser or repository. `.env.local` is ignored by Git.
 
 The GitHub Actions workflow at `.github/workflows/deploy.yml` runs `npm ci`, requires the TypeScript check to pass, builds the site, and deploys to GitHub Pages. The conflicting Jekyll deployment workflow has been removed. `vite.config.js` sets the repository base path, and `public/404.html` redirects direct project-page requests into the HashRouter URL format. The package currently exposes `dev`, `build`, and `typecheck` scripts; no test or lint script is defined in `package.json`.
 

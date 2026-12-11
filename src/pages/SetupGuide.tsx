@@ -58,7 +58,7 @@ export default function SetupGuide() {
           <p className="text-sm text-espresso/70 mb-4">Create an uncommitted <code className="bg-ivory px-2 py-0.5 rounded">.env.local</code> file in the project root:</p>
           <pre className="bg-espresso text-pearl/80 p-4 rounded-sm text-xs overflow-x-auto">
 {`VITE_SUPABASE_URL=https://your-project-id.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=your-publishable-key-here`}
+VITE_SUPABASE_PUBLISHABLE_KEY=your-sb_publishable-key-here`}
           </pre>
           <p className="text-xs text-espresso/50 mt-3">
             ⚠️ Never commit .env files to Git. The .gitignore file should already exclude them.
@@ -102,11 +102,11 @@ supabase functions deploy guest-checkout --project-ref YOUR_STAGING_PROJECT_REF`
             <li>Push your code to a GitHub repository</li>
             <li>Go to <strong>Settings → Pages</strong> in your repository</li>
             <li>Set source to <strong>GitHub Actions</strong></li>
-            <li>Under <strong>Settings → Secrets and variables → Actions</strong>, add repository secrets <code className="bg-ivory px-1 rounded">VITE_SUPABASE_URL</code> and <code className="bg-ivory px-1 rounded">VITE_SUPABASE_PUBLISHABLE_KEY</code> (legacy <code className="bg-ivory px-1 rounded">VITE_SUPABASE_ANON_KEY</code> is accepted)</li>
+            <li>Under <strong>Settings → Secrets and variables → Actions</strong>, add repository secrets <code className="bg-ivory px-1 rounded">VITE_SUPABASE_URL</code> and <code className="bg-ivory px-1 rounded">VITE_SUPABASE_PUBLISHABLE_KEY</code></li>
             <li>Run the <strong>Deploy to GitHub Pages</strong> workflow from the Actions tab, or push to <code className="bg-ivory px-1 rounded">main</code></li>
           </ol>
           <p className="text-xs text-espresso/50 mt-3">
-            Vite embeds these values at build time. Adding or changing repository secrets requires a new deployment; it does not create database tables or deploy the Edge Function. The workflow fails clearly if the URL or both supported public keys are missing.
+            Vite embeds these values at build time. Adding or changing repository secrets requires a new deployment; it does not create database tables or deploy the Edge Function. The workflow fails clearly if either required value is missing.
           </p>
         </div>
 
