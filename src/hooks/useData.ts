@@ -23,6 +23,7 @@ export function useProducts(filters?: {
     
     if (!isSupabaseConfigured) {
       setProducts([]);
+      setError('Supabase is not configured. Set VITE_SUPABASE_URL and a publishable or anon key, then restart the app.');
       setLoading(false);
       return;
     }

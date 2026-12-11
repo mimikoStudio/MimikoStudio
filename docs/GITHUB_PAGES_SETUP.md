@@ -57,6 +57,8 @@ Name: VITE_SUPABASE_PUBLISHABLE_KEY
 Value: YOUR_SUPABASE_PUBLISHABLE_KEY
 ```
 
+The legacy secret name `VITE_SUPABASE_ANON_KEY` is also accepted.
+
 ### Step 3: Push Your Code
 ```bash
 git init

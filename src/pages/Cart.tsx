@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useI18n } from '../i18n/I18nContext';
 import { createWhatsAppLink, isSupabaseConfigured, supabase } from '../lib/supabase';
-import { getImageUrl } from '../lib/imageUtils';
+import { getCategoryArtwork, getImageUrl } from '../lib/imageUtils';
 import { useSiteSettings } from '../context/SiteSettingsContext';
 
 const currencyFormatter = new Intl.NumberFormat('en-IN', {
@@ -235,20 +235,25 @@ export default function Cart() {
           <section className="cart-layout">
             <div className="cart-items" aria-label="Cart items">
               {items.map((item) => {
-                const image = getImageUrl(item.product.images?.[0]?.image_url);
+                const image = getImageUrl(item.product.images?.[0]?.image_url) || getCategoryArtwork(item.product.category?.slug);
                 const unitPrice = item.product.sale_price ?? item.product.price;
 
                 return (
                   <article key={item.product.id} className="cart-line-item">
                     <div className="cart-line-item__image">
                       <div className="product-image-placeholder" aria-hidden="true" />
-                      {image && (
-                        <img
-                          src={image}
-                          alt={item.product.images?.[0]?.alt_text || item.product.name}
-                          onError={(event) => event.currentTarget.remove()}
-                        />
-                      )}
+                      <img
+                        src={image}
+                        alt={item.product.images?.[0]?.image_url ? item.product.images[0].alt_text || item.product.name : ''}
+                        onError={(event) => {
+                          if (event.currentTarget.dataset.fallbackAttempted) {
+                            event.currentTarget.remove();
+                            return;
+                          }
+                          event.currentTarget.dataset.fallbackAttempted = 'true';
+                          event.currentTarget.src = getCategoryArtwork(item.product.category?.slug);
+                        }}
+                      />
                     </div>
                     <div className="cart-line-item__details">
                       <h2>{item.product.name}</h2>

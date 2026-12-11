@@ -58,7 +58,9 @@ export default function SetupGuide() {
           <p className="text-sm text-espresso/70 mb-4">Create an uncommitted <code className="bg-ivory px-2 py-0.5 rounded">.env.local</code> file in the project root:</p>
           <pre className="bg-espresso text-pearl/80 p-4 rounded-sm text-xs overflow-x-auto">
 {`VITE_SUPABASE_URL=https://your-project-id.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=your-sb_publishable-key-here`}
+VITE_SUPABASE_PUBLISHABLE_KEY=your-sb_publishable-key-here
+# Or use the legacy key name:
+# VITE_SUPABASE_ANON_KEY=your-anon-key-here`}
           </pre>
           <p className="text-xs text-espresso/50 mt-3">
             ⚠️ Never commit .env files to Git. The .gitignore file should already exclude them.

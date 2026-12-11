@@ -39,7 +39,8 @@ You'll see a **Database Debug Panel** at the top showing:
 **Solution:**
 1. Check if Supabase credentials are correct
 2. Verify Supabase project is active
-3. Check `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local`
+3. Check `VITE_SUPABASE_URL` and either `VITE_SUPABASE_PUBLISHABLE_KEY` or the legacy `VITE_SUPABASE_ANON_KEY` in `.env.local`
+4. Restart the Vite server after changing environment variables; GitHub Pages requires a new deployment
 
 ### Case 2: Debug panel shows "✅ Database connection successful" but product count is 0
 
@@ -64,28 +65,10 @@ You'll see a **Database Debug Panel** at the top showing:
 **Cause:** RLS policy blocking access
 
 **Solution:**
-1. Open Supabase SQL Editor
-2. Run this SQL:
-
-```sql
--- Disable RLS on all tables
-ALTER TABLE categories DISABLE ROW LEVEL SECURITY;
-ALTER TABLE products DISABLE ROW LEVEL SECURITY;
-ALTER TABLE product_images DISABLE ROW LEVEL SECURITY;
-ALTER TABLE inquiries DISABLE ROW LEVEL SECURITY;
-ALTER TABLE appointments DISABLE ROW LEVEL SECURITY;
-ALTER TABLE orders DISABLE ROW LEVEL SECURITY;
-ALTER TABLE order_items DISABLE ROW LEVEL SECURITY;
-ALTER TABLE profiles DISABLE ROW LEVEL SECURITY;
-ALTER TABLE site_settings DISABLE ROW LEVEL SECURITY;
-ALTER TABLE wishlists DISABLE ROW LEVEL SECURITY;
-ALTER TABLE reviews DISABLE ROW LEVEL SECURITY;
-ALTER TABLE notifications DISABLE ROW LEVEL SECURITY;
-ALTER TABLE availability_slots DISABLE ROW LEVEL SECURITY;
-```
-
-3. Click "Run"
-4. Refresh admin panel page
+1. Do not disable RLS.
+2. Verify the signed-in user has `profiles.role = 'admin'`.
+3. Review the product and storage policies in the ordered Supabase migrations before applying them to the intended project.
+4. Sign in again and retry the operation.
 
 ### Case 5: Debug panel shows "relation does not exist" error
 
@@ -95,6 +78,12 @@ ALTER TABLE availability_slots DISABLE ROW LEVEL SECURITY;
 1. Open Supabase SQL Editor
 2. Run the complete database migration SQL (in `COMPLETE_SETUP_SQL`)
 3. Or visit `/#/admin/setup` page and follow instructions
+
+### Case 6: Product image uploads fail with "Bucket not found"
+
+**Cause:** The public `product-images` Storage bucket has not been created.
+
+**Solution:** Review and apply `supabase/migrations/017_product_image_storage.sql` to the intended Supabase project. Then sign in as an admin and retry the upload. The bucket is public-read and admin-write; do not use a service-role key in the browser.
 
 ---
 

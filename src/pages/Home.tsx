@@ -156,7 +156,7 @@ export default function Home() {
           </div>
         ) : error ? (
           <div className="status-panel" role="alert">
-            <p>{t.home.productsLoadError}</p>
+            <p>{error}</p>
             <Link to="/shop" className="home-text-link">{t.home.browseShop} <ArrowRight size={16} aria-hidden="true" /></Link>
           </div>
         ) : products.length === 0 ? (

@@ -22,6 +22,7 @@ import { useCart } from '../context/CartContext';
 import { createWhatsAppLink, supabase } from '../lib/supabase';
 import FabricImageViewer from '../components/FabricImageViewer';
 import { useI18n } from '../i18n/I18nContext';
+import { getCategoryArtwork } from '../lib/imageUtils';
 import type { Product } from '../types';
 
 type ProductTab = 'description' | 'details' | 'reviews' | 'shipping';
@@ -32,13 +33,15 @@ const currencyFormatter = new Intl.NumberFormat('en-IN', {
   maximumFractionDigits: 0,
 });
 
-function getProductImageUrl(imageUrl: string | null | undefined): string {
-  if (!imageUrl) return '';
+function getProductImageUrl(imageUrl: string | null | undefined, categorySlug?: string): string {
+  const fallback = getCategoryArtwork(categorySlug);
+  if (!imageUrl) return fallback;
   if (imageUrl.startsWith('data:') || imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
     return imageUrl;
   }
 
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+  if (!supabaseUrl) return fallback;
   const bucketName = imageUrl.startsWith('gallery/') ? 'website-content' : 'product-images';
   return `${supabaseUrl}/storage/v1/object/public/${bucketName}/${imageUrl}`;
 }
@@ -96,7 +99,7 @@ export default function ProductDetail() {
       try {
         let { data, error } = await supabase
           .from('products')
-          .select('*, product_images(*), categories(*)')
+          .select('*, images:product_images(*), category:categories(*)')
           .eq('slug', slug)
           .eq('is_published', true)
           .maybeSingle();
@@ -106,7 +109,7 @@ export default function ProductDetail() {
         if (!data) {
           const result = await supabase
             .from('products')
-            .select('*, product_images(*), categories(*)')
+            .select('*, images:product_images(*), category:categories(*)')
             .ilike('slug', slug)
             .eq('is_published', true)
             .maybeSingle();
@@ -118,7 +121,7 @@ export default function ProductDetail() {
         if (!data) {
           const result = await supabase
             .from('products')
-            .select('*, product_images(*), categories(*)')
+            .select('*, images:product_images(*), category:categories(*)')
             .ilike('name', slug.replace(/-/g, ' '))
             .eq('is_published', true)
             .maybeSingle();
@@ -155,7 +158,7 @@ export default function ProductDetail() {
       try {
         const { data, error } = await supabase
           .from('products')
-          .select('*, product_images(*), categories(*)')
+          .select('*, images:product_images(*), category:categories(*)')
           .eq('category_id', categoryId)
           .eq('is_published', true)
           .neq('id', productId)
@@ -300,7 +303,7 @@ export default function ProductDetail() {
     { id: 'shipping', label: 'Shipping' },
   ];
   const viewerImages = images.map((image) => ({
-    url: getProductImageUrl(image.image_url),
+    url: getProductImageUrl(image.image_url, product.category?.slug),
     alt: image.alt_text || productName,
     title: image.alt_text,
     description,
@@ -340,14 +343,21 @@ export default function ProductDetail() {
               >
                 <img
                   key={activeImage.id}
-                  src={getProductImageUrl(activeImage.image_url)}
+                  src={getProductImageUrl(activeImage.image_url, product.category?.slug)}
                   alt={activeImage.alt_text || productName}
-                  onError={(event) => event.currentTarget.remove()}
+                  onError={(event) => {
+                    if (event.currentTarget.dataset.fallbackAttempted) {
+                      event.currentTarget.remove();
+                      return;
+                    }
+                    event.currentTarget.dataset.fallbackAttempted = 'true';
+                    event.currentTarget.src = getCategoryArtwork(product.category?.slug);
+                  }}
                 />
                 <span className="product-gallery__zoom-hint"><ZoomIn size={18} aria-hidden="true" /> View detail</span>
               </button>
             ) : (
-              <div className="product-image-placeholder" role="img" aria-label={productName} />
+              <img className="product-gallery__fallback" src={getCategoryArtwork(product.category?.slug)} alt={`Illustration for ${categoryName || productName}`} />
             )}
             <div className="product-gallery__badges">
               {product.is_new_arrival && <span className="product-badge">New</span>}
@@ -370,7 +380,18 @@ export default function ProductDetail() {
                   aria-label={`${productName}, image ${index + 1}`}
                   aria-pressed={selectedImage === index}
                 >
-                  <img src={getProductImageUrl(image.image_url)} alt="" />
+                  <img
+                    src={getProductImageUrl(image.image_url, product.category?.slug)}
+                    alt=""
+                    onError={(event) => {
+                      if (event.currentTarget.dataset.fallbackAttempted) {
+                        event.currentTarget.remove();
+                        return;
+                      }
+                      event.currentTarget.dataset.fallbackAttempted = 'true';
+                      event.currentTarget.src = getCategoryArtwork(product.category?.slug);
+                    }}
+                  />
                 </button>
               ))}
             </div>
@@ -606,14 +627,19 @@ export default function ProductDetail() {
                   <Link key={relatedProduct.id} to={`/product/${relatedProduct.slug}`} className="product-related-card">
                     <div className="product-related-card__image">
                       <div className="product-image-placeholder" aria-hidden="true" />
-                      {relatedImage && (
-                        <img
-                          src={getProductImageUrl(relatedImage)}
-                          alt={relatedProduct.images?.[0]?.alt_text || relatedName}
-                          loading="lazy"
-                          onError={(event) => event.currentTarget.remove()}
-                        />
-                      )}
+                      <img
+                        src={getProductImageUrl(relatedImage, relatedProduct.category?.slug)}
+                        alt={relatedImage ? relatedProduct.images?.[0]?.alt_text || relatedName : ''}
+                        loading="lazy"
+                        onError={(event) => {
+                          if (event.currentTarget.dataset.fallbackAttempted) {
+                            event.currentTarget.remove();
+                            return;
+                          }
+                          event.currentTarget.dataset.fallbackAttempted = 'true';
+                          event.currentTarget.src = getCategoryArtwork(relatedProduct.category?.slug);
+                        }}
+                      />
                     </div>
                     <h3>{relatedName}</h3>
                     <p>{currencyFormatter.format(relatedProduct.sale_price ?? relatedProduct.price)}</p>

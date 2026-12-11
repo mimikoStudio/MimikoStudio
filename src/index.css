@@ -5993,6 +5993,15 @@ html[lang="gu"] body {
   background: var(--bg-surface-tinted);
 }
 
+.product-gallery__fallback {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: var(--bg-surface-tinted);
+}
+
 .product-gallery__zoom img {
   object-fit: contain;
   transition: opacity var(--raw-motion-standard) ease, transform var(--raw-motion-slow) ease;

@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '../../lib/supabase';
+import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import { Plus, Edit, Trash2, Search, Filter, Upload, X, Image as ImageIcon } from 'lucide-react';
 import { useProducts, useCategories } from '../../hooks/useData';
 import { deleteImage, getStoragePathFromUrl, uploadImage as uploadImageToStorage } from '../../lib/storageService';
+import { getCategoryArtwork, getImageUrl } from '../../lib/imageUtils';
 
 export default function ProductsManager() {
   const { products, loading, error: fetchError, refetch } = useProducts({ showAll: true }); // Show all products including drafts
@@ -12,6 +13,11 @@ export default function ProductsManager() {
   const [editingProduct, setEditingProduct] = useState<any>(null);
   const [publishingAll, setPublishingAll] = useState(false);
   const [viewingImages, setViewingImages] = useState<any>(null); // For image gallery modal
+  const [uploadingImages, setUploadingImages] = useState(false);
+  const [loadingProductImages, setLoadingProductImages] = useState(false);
+  const [savingProduct, setSavingProduct] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [uploadError, setUploadError] = useState('');
   const [formData, setFormData] = useState({
     name: '',
     name_hi: '',
@@ -47,6 +53,8 @@ export default function ProductsManager() {
   }, [editingProduct]);
 
   const loadProductImages = async (productId: string) => {
+    setLoadingProductImages(true);
+    setFormError('');
     try {
       const { data, error } = await supabase
         .from('product_images')
@@ -59,11 +67,13 @@ export default function ProductsManager() {
       if (data) {
         setFormData(prev => ({
           ...prev,
-          images: data.map((img: any) => img.image_url)
+          images: data.map((img) => img.image_url)
         }));
       }
     } catch (error) {
-      // Error loading images handled silently
+      setFormError(error instanceof Error ? error.message : 'Unable to load product images.');
+    } finally {
+      setLoadingProductImages(false);
     }
   };
 
@@ -72,26 +82,39 @@ export default function ProductsManager() {
   );
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.currentTarget;
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
 
+    setUploadError('');
     const remainingSlots = Math.max(0, 5 - formData.images.length);
     const filesToUpload = files.slice(0, remainingSlots);
     const uploadedImages: string[] = [];
     const errors: string[] = [];
 
-    for (const file of filesToUpload) {
-      const result = await uploadImageToStorage(file, 'products', 'product-images');
-      if (result.success && result.url) uploadedImages.push(result.url);
-      else errors.push(`${file.name}: ${result.error || 'Upload failed'}`);
+    if (!isSupabaseConfigured) {
+      setUploadError('Image uploads need a configured Supabase project. Check the URL and public API key, then restart the app.');
+      input.value = '';
+      return;
     }
 
-    if (files.length > remainingSlots) errors.push('Only five product images can be saved.');
-    if (errors.length > 0) alert(errors.join('\n'));
-    if (uploadedImages.length > 0) {
-      setFormData(prev => ({ ...prev, images: [...prev.images, ...uploadedImages] }));
+    setUploadingImages(true);
+    try {
+      for (const file of filesToUpload) {
+        const result = await uploadImageToStorage(file, 'products', 'product-images');
+        if (result.success && result.url) uploadedImages.push(result.url);
+        else errors.push(`${file.name}: ${result.error || 'Upload failed'}`);
+      }
+
+      if (files.length > remainingSlots) errors.push('Only five product images can be saved.');
+      if (uploadedImages.length > 0) {
+        setFormData(prev => ({ ...prev, images: [...prev.images, ...uploadedImages] }));
+      }
+      if (errors.length > 0) setUploadError(errors.join(' '));
+    } finally {
+      setUploadingImages(false);
+      input.value = '';
     }
-    e.target.value = '';
   };
 
   const removeImage = (index: number) => {
@@ -103,11 +126,28 @@ export default function ProductsManager() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError('');
+
+    if (loadingProductImages || uploadingImages || savingProduct) return;
+    if (!isSupabaseConfigured) {
+      setFormError('Supabase is not configured. Set its URL and public API key, then restart the app.');
+      return;
+    }
     
-    // Validate stock_quantity
     const stockQty = parseInt(formData.stock_quantity);
     if (isNaN(stockQty) || stockQty < 0) {
-      alert('❌ Stock quantity must be a non-negative number');
+      setFormError('Stock quantity must be a non-negative number.');
+      return;
+    }
+
+    const price = Number(formData.price);
+    const salePrice = formData.sale_price ? Number(formData.sale_price) : null;
+    if (!Number.isFinite(price) || price <= 0) {
+      setFormError('Enter a valid product price greater than zero.');
+      return;
+    }
+    if (salePrice !== null && (!Number.isFinite(salePrice) || salePrice <= 0 || salePrice >= price)) {
+      setFormError('Sale price must be greater than zero and lower than the regular price.');
       return;
     }
     
@@ -119,8 +159,8 @@ export default function ProductsManager() {
       description: formData.description,
       description_hi: formData.description_hi || null,
       description_gu: formData.description_gu || null,
-      price: parseFloat(formData.price),
-      sale_price: formData.sale_price ? parseFloat(formData.sale_price) : null,
+      price,
+      sale_price: salePrice,
       stock_quantity: stockQty,
       category_id: formData.category_id || null,
       material: formData.material,
@@ -138,6 +178,7 @@ export default function ProductsManager() {
       seo_description: formData.seo_description || null,
     };
 
+    setSavingProduct(true);
     try {
       let productId: string;
 
@@ -148,7 +189,7 @@ export default function ProductsManager() {
           .eq('id', editingProduct.id);
         if (error) {
           if (error.message.includes('row-level security')) {
-            throw new Error('RLS policy is blocking this operation. Please disable RLS in Supabase.');
+            throw new Error('Your account needs admin permission to create or edit products. Keep database security enabled and verify the admin role.');
           }
           throw error;
         }
@@ -161,25 +202,20 @@ export default function ProductsManager() {
           .single();
         if (error) {
           if (error.message.includes('row-level security')) {
-            throw new Error('RLS policy is blocking this operation. Please disable RLS in Supabase.');
+            throw new Error('Your account needs admin permission to create or edit products. Keep database security enabled and verify the admin role.');
           }
           throw error;
         }
         productId = data.id;
       }
 
-      // Save images (base64) to database
-      if (formData.images.length > 0) {
-        console.log(`📸 Saving ${formData.images.length} images for product ${productId}`);
-        try {
-          await updateProductImages(productId, formData.images);
-          console.log('✅ Images saved successfully');
-        } catch (imageError: any) {
-          console.error('❌ Image upload failed:', imageError);
-          alert(`⚠️ Product saved but images failed to upload:\n\n${imageError.message}\n\nYou can edit the product later to add images.`);
-        }
-      } else {
-        console.log('ℹ️ No images to save');
+      try {
+        await updateProductImages(productId, formData.images);
+      } catch (imageError) {
+        setEditingProduct({ id: productId });
+        setFormError(`Product details were saved, but its images were not. ${imageError instanceof Error ? imageError.message : 'Please retry the image save.'}`);
+        refetch();
+        return;
       }
 
       setShowForm(false);
@@ -187,112 +223,93 @@ export default function ProductsManager() {
       resetForm();
       refetch();
       alert('✅ Product saved successfully!');
-    } catch (error: any) {
-      alert('❌ Error: ' + error.message);
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : 'Unable to save the product.');
+    } finally {
+      setSavingProduct(false);
     }
   };
 
   const updateProductImages = async (productId: string, imageUrls: string[]) => {
-    try {
-      console.log(`📸 updateProductImages called with ${imageUrls.length} images for product ${productId}`);
-      
-      // Step 1: Get old image URLs before deleting
-      const { data: oldImages, error: fetchError } = await supabase
-        .from('product_images')
-        .select('image_url')
-        .eq('product_id', productId);
+    const { data: existingImages, error: fetchError } = await supabase
+      .from('product_images')
+      .select('id, image_url, display_order')
+      .eq('product_id', productId);
+    if (fetchError) throw new Error(`Unable to load existing images: ${fetchError.message}`);
 
-      if (fetchError) {
-        console.error('❌ Failed to fetch old images:', fetchError);
-      } else {
-        console.log(`ℹ️ Found ${oldImages?.length || 0} existing images`);
-      }
+    const retainedIds = new Set<string>();
+    const imagesToInsert: { product_id: string; image_url: string; alt_text: string; display_order: number }[] = [];
 
-      // Step 2: Delete database records
-      const { error: deleteError } = await supabase
-        .from('product_images')
-        .delete()
-        .eq('product_id', productId);
-
-      if (deleteError) {
-        console.error('❌ Failed to delete old images:', deleteError);
-        throw new Error(`Failed to delete old images: ${deleteError.message}`);
-      }
-      console.log('✅ Old images deleted');
-
-      // Step 3: Safely clean up old storage files (only if not referenced by other products)
-      if (oldImages && oldImages.length > 0) {
-        for (const oldImg of oldImages) {
-          const oldUrl = oldImg.image_url;
-          
-          // Only process Supabase Storage URLs (not base64)
-          if (oldUrl && !oldUrl.startsWith('') && oldUrl.includes('supabase.co')) {
-            try {
-              // Check if this URL is still referenced by any other product
-              const { data: references } = await supabase
-                .from('product_images')
-                .select('id')
-                .eq('image_url', oldUrl)
-                .limit(1);
-
-              // Only delete if no other product references this image
-              if (!references || references.length === 0) {
-                // Extract path from URL
-                const storagePath = getStoragePathFromUrl(oldUrl);
-                if (storagePath) await deleteImage(storagePath, 'product-images');
-              }
-            } catch (cleanupError) {
-              // Silently fail cleanup - don't block the main operation
-              console.warn('⚠️ Failed to cleanup old image:', cleanupError);
-            }
-          }
-        }
-      }
-
-      // Step 4: Insert new images (base64 data URLs)
-      if (imageUrls.length > 0) {
-        console.log(`📤 Inserting ${imageUrls.length} new images...`);
-        
-        const imageRecords = imageUrls.map((url, index) => {
-          console.log(`Image ${index + 1}: ${url.substring(0, 50)}... (${url.length} chars)`);
-          return {
+    imageUrls.forEach((url, index) => {
+      const existing = existingImages?.find((image) => image.image_url === url && !retainedIds.has(image.id));
+      if (existing) {
+        retainedIds.add(existing.id);
+        if (existing.display_order !== index) {
+          imagesToInsert.push({
             product_id: productId,
             image_url: url,
             alt_text: `Product image ${index + 1}`,
             display_order: index,
-          };
-        });
-
-        const { data, error } = await supabase
-          .from('product_images')
-          .insert(imageRecords)
-          .select();
-
-        if (error) {
-          console.error('❌ Failed to insert images:', error);
-          
-          if (error.message.includes('row-level security')) {
-            throw new Error('RLS policy is blocking image upload. Please disable RLS on product_images table.');
-          }
-          
-          if (error.message.includes('value too long')) {
-            throw new Error('Image is too large. Please use smaller images (under 1MB).');
-          }
-          
-          throw new Error(`Failed to save images: ${error.message}`);
+          });
         }
-
-        console.log(`✅ Successfully inserted ${data?.length || 0} images`);
       } else {
-        console.log('ℹ️ No new images to insert');
+        imagesToInsert.push({
+          product_id: productId,
+          image_url: url,
+          alt_text: `Product image ${index + 1}`,
+          display_order: index,
+        });
       }
+    });
 
-      // Step 5: Invalidate cache by triggering a refetch
-      refetch();
-    } catch (error: any) {
-      console.error('❌ Error in updateProductImages:', error);
-      throw error;
+    const existingUrls = new Set((existingImages || []).map((image) => image.image_url));
+    const recordsToAdd = imagesToInsert.filter((image) => !existingUrls.has(image.image_url));
+    const recordsToUpdate = imagesToInsert.filter((image) => existingUrls.has(image.image_url));
+
+    for (const image of recordsToUpdate) {
+      const existing = existingImages?.find((item) => item.image_url === image.image_url);
+      if (!existing) continue;
+      const { error } = await supabase
+        .from('product_images')
+        .update({ display_order: image.display_order })
+        .eq('id', existing.id);
+      if (error) throw new Error(`Unable to update image order: ${error.message}`);
     }
+
+    if (recordsToAdd.length > 0) {
+      const { error } = await supabase.from('product_images').insert(recordsToAdd);
+      if (error) throw new Error(`Unable to save product images: ${error.message}`);
+    }
+
+    const imagesToRemove = (existingImages || []).filter((image) => !retainedIds.has(image.id));
+    if (imagesToRemove.length > 0) {
+      const { error } = await supabase
+        .from('product_images')
+        .delete()
+        .in('id', imagesToRemove.map((image) => image.id));
+      if (error) throw new Error(`Unable to remove product images: ${error.message}`);
+    }
+
+    for (const image of imagesToRemove) {
+      const storagePath = getStoragePathFromUrl(image.image_url);
+      if (!storagePath) continue;
+
+      const { data: references, error } = await supabase
+        .from('product_images')
+        .select('id')
+        .eq('image_url', image.image_url)
+        .limit(1);
+      if (error) {
+        console.warn('Unable to verify whether a removed image is still in use:', error);
+        continue;
+      }
+      if (!references?.length) {
+        const result = await deleteImage(storagePath, 'product-images');
+        if (!result.success) console.warn('Unable to remove unused product image:', result.error);
+      }
+    }
+
+    refetch();
   };
 
   const handleEdit = async (product: any) => {
@@ -341,6 +358,8 @@ export default function ProductsManager() {
   };
 
   const resetForm = () => {
+    setFormError('');
+    setUploadError('');
     setFormData({
       name: '',
       name_hi: '',
@@ -499,28 +518,30 @@ export default function ProductsManager() {
               </tr>
             </thead>
             <tbody className="divide-y divide-beige/20">
-              {filteredProducts.map((product) => (
+              {filteredProducts.map((product) => {
+                const productImage = getImageUrl(product.images?.[0]?.image_url)
+                  || getCategoryArtwork(product.category?.slug);
+                return (
                 <tr key={product.id} className="hover:bg-cream/30 transition-colors">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
-                      <div 
+                      <div
                         className="relative cursor-pointer group"
                         onClick={() => product.images && product.images.length > 0 && setViewingImages(product)}
                       >
-                        {product.images && product.images.length > 0 && product.images[0].image_url ? (
-                          <img
-                            src={product.images[0].image_url}
-                            alt={product.name}
-                            className="w-16 h-16 object-cover rounded-sm border-2 border-beige/20 group-hover:border-gold transition-all"
-                            onError={(e) => {
-                              e.currentTarget.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"%3E%3Crect fill="%23E9DCCB" width="64" height="64"/%3E%3Ctext x="50%25" y="50%25" dominant-baseline="middle" text-anchor="middle" font-size="32"%3E📦%3C/text%3E%3C/svg%3E';
-                            }}
-                          />
-                        ) : (
-                          <div className="w-16 h-16 bg-cream/50 rounded-sm flex items-center justify-center border-2 border-beige/20">
-                            <span className="text-3xl">📦</span>
-                          </div>
-                        )}
+                        <img
+                          src={productImage}
+                          alt={product.images?.[0]?.image_url ? product.name : ''}
+                          className="w-16 h-16 object-cover rounded-sm border-2 border-beige/20 group-hover:border-gold transition-all"
+                          onError={(event) => {
+                            if (event.currentTarget.dataset.fallbackAttempted) {
+                              event.currentTarget.remove();
+                              return;
+                            }
+                            event.currentTarget.dataset.fallbackAttempted = 'true';
+                            event.currentTarget.src = getCategoryArtwork(product.category?.slug);
+                          }}
+                        />
                         {product.images && product.images.length > 1 && (
                           <div className="absolute -bottom-1 -right-1 bg-gold text-white text-xs px-1.5 py-0.5 rounded-sm font-medium">
                             +{product.images.length - 1}
@@ -620,7 +641,8 @@ export default function ProductsManager() {
                     </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -641,6 +663,8 @@ export default function ProductsManager() {
               </h3>
             </div>
             <form onSubmit={handleSubmit} className="p-6 space-y-6">
+              {formError && <p className="rounded-sm border border-blush/30 bg-blush/10 p-3 text-sm text-blush" role="alert">{formError}</p>}
+
               {/* Basic Info */}
               <div>
                 <h4 className="font-label text-sm tracking-wider uppercase text-gold mb-4">Basic Information</h4>
@@ -928,7 +952,8 @@ export default function ProductsManager() {
 
               {/* Images - Now using base64 */}
               <div>
-                <h4 className="font-label text-sm tracking-wider uppercase text-gold mb-4">Product Images (Max 2MB each)</h4>
+                <h4 className="font-label text-sm tracking-wider uppercase text-gold mb-4">Product Images (Max 5 MB each)</h4>
+                {loadingProductImages && <p className="mb-4 text-sm text-coffee/70" role="status">Loading current images…</p>}
                 
                 {/* Image Preview Grid */}
                 {formData.images.length > 0 && (
@@ -939,6 +964,14 @@ export default function ProductsManager() {
                           src={img}
                           alt={`Product image ${index + 1}`}
                           className="w-full h-40 object-cover rounded-sm border border-beige/20"
+                          onError={(event) => {
+                            if (event.currentTarget.dataset.fallbackAttempted) {
+                              event.currentTarget.remove();
+                              return;
+                            }
+                            event.currentTarget.dataset.fallbackAttempted = 'true';
+                            event.currentTarget.src = getCategoryArtwork(categories.find((category) => category.id === formData.category_id)?.slug);
+                          }}
                         />
                         <button
                           type="button"
@@ -965,10 +998,10 @@ export default function ProductsManager() {
                         <div className="flex flex-col items-center gap-2">
                           <Upload size={32} className="text-gold" />
                           <p className="text-sm text-coffee/70">
-                            Click to upload images
+                            {uploadingImages ? 'Uploading images…' : 'Click to upload images'}
                           </p>
                           <p className="text-xs text-coffee/50">
-                            PNG, JPG, WEBP up to 2MB each
+                            PNG, JPG, WEBP or GIF up to 5 MB each
                           </p>
                           <p className="text-xs text-coffee/50">
                             {formData.images.length} of 5 images uploaded
@@ -977,17 +1010,19 @@ export default function ProductsManager() {
                       </div>
                       <input
                         type="file"
-                        accept="image/*"
+                        accept="image/jpeg,image/png,image/webp,image/gif"
                         multiple
                         onChange={handleImageUpload}
+                        disabled={uploadingImages || loadingProductImages || savingProduct || !isSupabaseConfigured}
                         className="hidden"
                       />
                     </label>
                   </div>
                 )}
 
+                {uploadError && <p className="mt-3 text-sm text-blush" role="alert">{uploadError}</p>}
                 <p className="text-xs text-coffee/50 mt-2">
-                  💡 Images are stored directly in the database (no storage buckets needed)
+                  Images are uploaded to your public product-images bucket and linked to this product.
                 </p>
               </div>
 
@@ -1036,8 +1071,8 @@ export default function ProductsManager() {
 
               {/* Actions */}
               <div className="flex gap-4 pt-6 border-t border-beige/20">
-                <button type="submit" className="btn-primary flex-1">
-                  {editingProduct ? 'Update Product' : 'Create Product'}
+                <button type="submit" className="btn-primary flex-1" disabled={savingProduct || uploadingImages || loadingProductImages}>
+                  {savingProduct ? 'Saving…' : editingProduct ? 'Update Product' : 'Create Product'}
                 </button>
                 <button
                   type="button"
@@ -1091,7 +1126,12 @@ export default function ProductsManager() {
                               alt={`${viewingImages.name} - Image ${idx + 1}`}
                               className="w-full h-full object-cover"
                               onError={(e) => {
-                                e.currentTarget.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"%3E%3Crect fill="%23E9DCCB" width="400" height="400"/%3E%3Ctext x="50%25" y="50%25" dominant-baseline="middle" text-anchor="middle" font-size="48" fill="%234B2818"%3E📦%3C/text%3E%3Ctext x="50%25" y="60%25" dominant-baseline="middle" text-anchor="middle" font-size="16" fill="%236B3E28"%3EImage failed to load%3C/text%3E%3C/svg%3E';
+                                if (e.currentTarget.dataset.fallbackAttempted) {
+                                  e.currentTarget.remove();
+                                  return;
+                                }
+                                e.currentTarget.dataset.fallbackAttempted = 'true';
+                                e.currentTarget.src = getCategoryArtwork(viewingImages.category?.slug);
                               }}
                             />
                           ) : (
@@ -1120,11 +1160,6 @@ export default function ProductsManager() {
                               <p className="text-xs text-coffee/50">
                                 Order: {img.display_order}
                               </p>
-                              {img.image_url && (
-                                <p className="text-xs text-coffee/40 mt-1">
-                                  Size: {(img.image_url.length / 1024).toFixed(1)} KB
-                                </p>
-                              )}
                             </div>
                           </div>
                         </div>
@@ -1141,18 +1176,12 @@ export default function ProductsManager() {
                         <p className="text-chocolate font-medium">{viewingImages.images.length}</p>
                       </div>
                       <div>
-                        <p className="text-coffee/50">Total Size</p>
-                        <p className="text-chocolate font-medium">
-                          {(viewingImages.images.reduce((sum: number, img: any) => sum + (img.image_url?.length || 0), 0) / 1024).toFixed(1)} KB
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-coffee/50">Format</p>
-                        <p className="text-chocolate font-medium">Base64</p>
-                      </div>
-                      <div>
                         <p className="text-coffee/50">Storage</p>
-                        <p className="text-chocolate font-medium">Database</p>
+                        <p className="text-chocolate font-medium">Supabase Storage</p>
+                      </div>
+                      <div>
+                        <p className="text-coffee/50">Formats</p>
+                        <p className="text-chocolate font-medium">JPG, PNG, WEBP, GIF</p>
                       </div>
                     </div>
                   </div>

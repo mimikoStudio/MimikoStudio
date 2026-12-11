@@ -1,7 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useCategories } from '../hooks/useData';
-import { getImageUrl } from '../lib/imageUtils';
+import { getCategoryArtwork, getImageUrl } from '../lib/imageUtils';
 
 const defaultCategories = [
   { id: 'clothing', name: 'Hand-painted clothing', slug: 'clothing', description: 'T-shirts, kurtis, sarees, dupattas, denim jackets & more', image_url: '' },
@@ -47,8 +47,20 @@ export default function Collections() {
               return (
                 <Link key={category.id} to="/shop" className={`collection-card collection-card--${(index % 3) + 1}`}>
                   <div className="collection-card__image">
-                    <div className="product-image-placeholder" aria-hidden="true" />
-                    {imageUrl && <img src={imageUrl} alt="" loading="lazy" onError={(event) => event.currentTarget.remove()} />}
+                          <img
+                            src={imageUrl || getCategoryArtwork(category.slug)}
+                            alt=""
+                            loading="lazy"
+                            data-fallback-src={getCategoryArtwork(category.slug)}
+                            onError={(event) => {
+                              if (event.currentTarget.dataset.fallbackAttempted) {
+                                event.currentTarget.remove();
+                                return;
+                              }
+                              event.currentTarget.dataset.fallbackAttempted = 'true';
+                              event.currentTarget.src = event.currentTarget.dataset.fallbackSrc || getCategoryArtwork(category.slug);
+                            }}
+                          />
                     <span className="collection-card__number">0{index + 1}</span>
                   </div>
                   <div className="collection-card__body">

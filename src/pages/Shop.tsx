@@ -138,7 +138,7 @@ export default function Shop() {
             </div>
           ) : error ? (
             <div className="status-panel" role="alert">
-              <p>{t.common.error}. We couldn’t load products right now.</p>
+              <p>{error || `${t.common.error}. We couldn’t load products right now.`}</p>
               <button type="button" onClick={() => void refetch()} className="shop-retry-link">
                 {t.common.reset}
               </button>

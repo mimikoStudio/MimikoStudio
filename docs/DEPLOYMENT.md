@@ -49,7 +49,7 @@ GitHub Actions needs your Supabase credentials to build the site.
 
 #### Secret 2: VITE_SUPABASE_PUBLISHABLE_KEY
 - **Name**: `VITE_SUPABASE_PUBLISHABLE_KEY`
-- **Value**: Your Supabase `sb_publishable_...` key from Project Settings → API Keys
+- **Value**: Your Supabase `sb_publishable_...` key from Project Settings → API Keys. Existing deployments may use the legacy `VITE_SUPABASE_ANON_KEY` secret; the workflow accepts either.
 - Click **Add secret**
 
 ⚠️ **Important**: 

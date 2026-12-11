@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { isSupabaseConfigured, supabase } from './supabase';
 
 export type PublicImageBucket = 'website-content' | 'product-images' | 'gallery-images';
 
@@ -46,9 +46,13 @@ export async function uploadImage(
   bucketName: PublicImageBucket = 'website-content',
   fileName?: string,
 ): Promise<{ success: boolean; url?: string; path?: string; error?: string; method?: string }> {
+  if (!isSupabaseConfigured) {
+    return { success: false, error: 'Supabase is not configured. Set its URL and public API key, then restart the app.' };
+  }
+
   try {
     // Validate file type
-    const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
+    const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
     if (!validTypes.includes(file.type)) {
       return { success: false, error: 'Invalid file type. Only JPG, PNG, WEBP, and GIF are allowed.' };
     }

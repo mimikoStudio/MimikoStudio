@@ -34,7 +34,7 @@ export async function fetchProducts(filters?: {
   try {
     let query = supabase
       .from('products')
-      .select('*, product_images(*), categories(*)')
+      .select('*, images:product_images(*), category:categories(*)')
       .eq('is_published', true)
       .order('created_at', { ascending: false });
 
@@ -68,7 +68,7 @@ export async function fetchProductBySlug(slug: string): Promise<Product | null> 
   try {
     const { data, error } = await supabase
       .from('products')
-      .select('*, product_images(*), categories(*)')
+      .select('*, images:product_images(*), category:categories(*)')
       .eq('slug', slug)
       .eq('is_published', true)
       .single();
@@ -85,7 +85,7 @@ export async function fetchRelatedProducts(productId: string, categoryId: string
   try {
     const { data, error } = await supabase
       .from('products')
-      .select('*, product_images(*)')
+      .select('*, images:product_images(*), category:categories(*)')
       .eq('category_id', categoryId)
       .eq('is_published', true)
       .neq('id', productId)
