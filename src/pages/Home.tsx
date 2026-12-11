@@ -14,9 +14,9 @@ export default function Home() {
   const { categories } = useCategories();
   const design = theme.home_design || 'atelier';
   const leadProduct = products.find((product) => product.images?.[0]?.image_url);
-  const heroImage = leadProduct?.images?.[0]?.image_url
+  const heroImage = (leadProduct?.images?.[0]?.image_url
     ? getImageUrl(leadProduct.images[0].image_url)
-    : '';
+    : null) || `${import.meta.env.BASE_URL}images/mimiko-atelier.svg`;
   const activeCategories = categories.filter((category) => category.is_active !== false).slice(0, 4);
   const fallbackCategories = [
     { title: t.home.wearableArt, description: t.home.wearableArtDescription, href: '/collections' },
@@ -28,7 +28,10 @@ export default function Home() {
   return (
     <main className={`home-page home-page--${design}`} data-home-design={design}>
       <HeroCarousel
-        featureImage={heroImage ? { src: heroImage, alt: leadProduct?.images?.[0]?.alt_text || leadProduct?.name || '' } : undefined}
+        featureImage={{
+          src: heroImage,
+          alt: leadProduct?.images?.[0]?.alt_text || leadProduct?.name || 'Hand-painted fabric artwork in the Mimiko Studio atelier',
+        }}
       />
 
       <section className="home-promises" aria-label="The Mimiko Studio promise">
@@ -139,7 +142,7 @@ export default function Home() {
 
       <section className="home-story section-shell" aria-labelledby="home-story-title">
         <div className="home-story__image">
-          {heroImage && <img src={heroImage} alt={leadProduct?.images?.[0]?.alt_text || leadProduct?.name || 'Hand-painted fabric art'} loading="lazy" />}
+          {heroImage && <img src={heroImage} alt={leadProduct?.images?.[0]?.alt_text || leadProduct?.name || 'Hand-painted fabric artwork in the Mimiko Studio atelier'} loading="lazy" />}
         </div>
         <div className="home-story__copy">
           <p className="home-eyebrow">{t.home.aboutEyebrow}</p>

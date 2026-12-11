@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#F7F6F0" />
+    <title>Offline | Mimiko Studio</title>
+    <style>
+      :root {
+        --bg-primary: #F7F6F0;
+        --bg-surface: #FCFBF7;
+        --text-primary: #29362D;
+        --text-secondary: #58665B;
+        --border-subtle: #D9DED5;
+        --accent-primary: #29362D;
+        font-family: "DM Sans", sans-serif;
+        color: var(--text-primary);
+        background: var(--bg-primary);
+      }
+      * { box-sizing: border-box; }
+      body { display: grid; min-height: 100vh; margin: 0; place-items: center; padding: 2rem; }
+      main { max-width: 34rem; padding: 3rem; border: 1px solid var(--border-subtle); background: var(--bg-surface); text-align: center; }
+      h1 { margin: 0; font-family: Georgia, serif; font-size: clamp(2rem, 8vw, 3.5rem); font-weight: 400; }
+      p { color: var(--text-secondary); line-height: 1.7; }
+      button { margin-top: 1rem; padding: 0.8rem 1.5rem; border: 0; background: var(--accent-primary); color: var(--bg-surface); cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p>MIMIKO STUDIO</p>
+      <h1>A little pause</h1>
+      <p>You appear to be offline. Reconnect to continue exploring the studio.</p>
+      <button type="button" onclick="window.location.reload()">Try again</button>
+    </main>
+  </body>
+</html>

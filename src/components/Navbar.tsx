@@ -1,11 +1,17 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, Search, ShoppingBag, User, X } from 'lucide-react';
+import { Download, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useSiteSettings } from '../context/SiteSettingsContext';
 import { useI18n } from '../i18n/I18nContext';
 import LanguageSwitcher from './LanguageSwitcher';
+import { supabase } from '../lib/supabase';
+
+interface InstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
 
 const navLinks = [
   { labelKey: 'home', path: '/' },
@@ -24,6 +30,11 @@ export default function Navbar() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [logoFailed, setLogoFailed] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
+  const [showIosInstallHelp, setShowIosInstallHelp] = useState(false);
+  const [isIos, setIsIos] = useState(false);
+  const [installError, setInstallError] = useState('');
   const { totalItems } = useCart();
   const { settings } = useSiteSettings();
   const { t } = useI18n();
@@ -45,6 +56,71 @@ export default function Navbar() {
   useEffect(() => {
     setLogoFailed(false);
   }, [settings.logo_url]);
+
+  useEffect(() => {
+    let active = true;
+    const updateAdminRole = async (userId?: string) => {
+      if (!userId) {
+        if (active) setIsAdmin(false);
+        return;
+      }
+      const { data, error } = await supabase.from('profiles').select('role').eq('id', userId).maybeSingle();
+      if (error) {
+        console.error('Unable to verify navigation role:', error);
+        if (active) setIsAdmin(false);
+        return;
+      }
+      if (active) setIsAdmin(data?.role === 'admin');
+    };
+
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (error) {
+        console.error('Unable to restore navigation session:', error);
+        return;
+      }
+      void updateAdminRole(data.session?.user.id);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      window.setTimeout(() => void updateAdminRole(session?.user.id), 0);
+    });
+
+    const onInstallPrompt = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as InstallPromptEvent);
+    };
+    const onInstalled = () => {
+      setInstallPrompt(null);
+      setShowIosInstallHelp(false);
+    };
+    const iosDevice = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    setIsIos(iosDevice && !window.matchMedia('(display-mode: standalone)').matches);
+    window.addEventListener('beforeinstallprompt', onInstallPrompt);
+    window.addEventListener('appinstalled', onInstalled);
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+      window.removeEventListener('beforeinstallprompt', onInstallPrompt);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  const installApp = async () => {
+    setInstallError('');
+    try {
+      if (installPrompt) {
+        await installPrompt.prompt();
+        await installPrompt.userChoice;
+        setInstallPrompt(null);
+      } else if (isIos) {
+        setShowIosInstallHelp((visible) => !visible);
+      }
+    } catch (error) {
+      console.error('Unable to open the app install prompt:', error);
+      setInstallError('The install prompt is unavailable right now. Please try again later.');
+    }
+  };
 
   const submitSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -88,6 +164,13 @@ export default function Navbar() {
         </div>
 
         <div className="nav-actions">
+          {(installPrompt || isIos) && (
+            <button type="button" className="nav-install-button" onClick={() => void installApp()}>
+              <Download size={15} aria-hidden="true" />
+              <span>Install App</span>
+            </button>
+          )}
+          {isAdmin && <Link to="/admin" className="nav-admin-link">Admin Portal</Link>}
           <div className="nav-language"><LanguageSwitcher /></div>
           <button
             type="button"
@@ -124,6 +207,12 @@ export default function Navbar() {
           </button>
         </div>
       </div>
+
+      {(showIosInstallHelp || installError) && (
+        <p className="nav-install-help" role="status">
+          {installError || 'To install Mimiko Studio, tap Share in Safari, then choose “Add to Home Screen”.'}
+        </p>
+      )}
 
       {isSearchOpen && (
         <div id="site-search-panel" className="nav-search-panel">

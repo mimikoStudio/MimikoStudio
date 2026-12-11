@@ -1,6 +1,28 @@
-import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, ReactNode } from 'react';
 import { CartItem, Product } from '../types';
 import { validateStock } from '../lib/stockValidation';
+import { supabase } from '../lib/supabase';
+
+const CART_STORAGE_KEY = 'mimiko-cart';
+const GUEST_WISHLIST_STORAGE_KEY = 'mimiko-guest-wishlist';
+
+function readStorage<T>(key: string, fallback: T): T {
+  try {
+    const stored = localStorage.getItem(key);
+    return stored ? JSON.parse(stored) as T : fallback;
+  } catch (error) {
+    console.warn(`Unable to restore ${key} from local storage.`, error);
+    return fallback;
+  }
+}
+
+function writeStorage<T>(key: string, value: T): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (error) {
+    console.error(`Unable to persist ${key} to local storage.`, error);
+  }
+}
 
 interface CartContextType {
   items: CartItem[];
@@ -11,15 +33,84 @@ interface CartContextType {
   totalItems: number;
   totalPrice: number;
   wishlist: string[];
-  toggleWishlist: (productId: string) => void;
+  toggleWishlist: (productId: string) => Promise<{ success: boolean; message?: string }>;
   isInWishlist: (productId: string) => boolean;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState<CartItem[]>([]);
-  const [wishlist, setWishlist] = useState<string[]>([]);
+  const [items, setItems] = useState<CartItem[]>(() => readStorage<CartItem[]>(CART_STORAGE_KEY, []));
+  const [wishlist, setWishlist] = useState<string[]>(() => readStorage<string[]>(GUEST_WISHLIST_STORAGE_KEY, []));
+  const [userId, setUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    writeStorage(CART_STORAGE_KEY, items);
+  }, [items]);
+
+  useEffect(() => {
+    if (!userId) writeStorage(GUEST_WISHLIST_STORAGE_KEY, wishlist);
+  }, [userId, wishlist]);
+
+  useEffect(() => {
+    let active = true;
+    const loadWishlist = async (customerId: string) => {
+      const { data, error } = await supabase
+        .from('wishlists')
+        .select('product_id')
+        .eq('customer_id', customerId);
+      if (error) {
+        console.error('Unable to load saved products:', error);
+        return;
+      }
+      const savedIds = (data || []).map((item) => item.product_id);
+      const guestIds = readStorage<string[]>(GUEST_WISHLIST_STORAGE_KEY, []);
+      if (guestIds.length) {
+        const { error: mergeError } = await supabase.from('wishlists').upsert(
+          guestIds.map((productId) => ({ customer_id: customerId, product_id: productId })),
+          { onConflict: 'customer_id,product_id' },
+        );
+        if (mergeError) {
+          console.error('Unable to migrate guest favorites to the account:', mergeError);
+          if (active) setWishlist(savedIds);
+          return;
+        }
+        try {
+          localStorage.removeItem(GUEST_WISHLIST_STORAGE_KEY);
+        } catch (storageError) {
+          console.error('Unable to clear migrated guest favorites:', storageError);
+        }
+      }
+      if (active) setWishlist([...new Set([...savedIds, ...guestIds])]);
+    };
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      const customerId = session?.user.id || null;
+      setUserId(customerId);
+      if (customerId) {
+        window.setTimeout(() => void loadWishlist(customerId), 0);
+      } else {
+        setWishlist(readStorage<string[]>(GUEST_WISHLIST_STORAGE_KEY, []));
+      }
+    });
+
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (error) {
+        console.error('Unable to restore authentication state:', error);
+        return;
+      }
+      const customerId = data.session?.user.id || null;
+      if (active) {
+        setUserId(customerId);
+        if (customerId) void loadWishlist(customerId);
+      }
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
 
   const addItem = useCallback(async (product: Product, quantity = 1, size?: string, color?: string) => {
     // Validate stock
@@ -29,14 +120,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return { success: false, message: validation.message };
     }
 
+    const existing = items.find(item => item.product.id === product.id);
+    const newQuantity = (existing?.quantity || 0) + quantity;
+    if (newQuantity > product.stock_quantity) {
+      return { success: false, message: `Only ${product.stock_quantity} items are currently available.` };
+    }
+
     setItems(prev => {
       const existing = prev.find(item => item.product.id === product.id);
       if (existing) {
-        const newQuantity = existing.quantity + quantity;
-        // Validate total quantity again
-        if (newQuantity > product.stock_quantity) {
-          return prev; // Don't update
-        }
         return prev.map(item =>
           item.product.id === product.id
             ? { ...item, quantity: newQuantity }
@@ -47,7 +139,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     });
 
     return { success: true, message: 'Added to cart' };
-  }, []);
+  }, [items]);
 
   const removeItem = useCallback((productId: string) => {
     setItems(prev => prev.filter(item => item.product.id !== productId));
@@ -83,13 +175,30 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const clearCart = useCallback(() => setItems([]), []);
 
-  const toggleWishlist = useCallback((productId: string) => {
-    setWishlist(prev =>
-      prev.includes(productId)
-        ? prev.filter(id => id !== productId)
-        : [...prev, productId]
-    );
-  }, []);
+  const toggleWishlist = useCallback(async (productId: string) => {
+    const wasSaved = wishlist.includes(productId);
+    const previousWishlist = wishlist;
+    setWishlist(wasSaved
+      ? wishlist.filter((id) => id !== productId)
+      : [...wishlist, productId]);
+
+    if (!userId) return { success: true };
+
+    try {
+      const result = wasSaved
+        ? await supabase.from('wishlists').delete().eq('customer_id', userId).eq('product_id', productId)
+        : await supabase.from('wishlists').upsert(
+          { customer_id: userId, product_id: productId },
+          { onConflict: 'customer_id,product_id' },
+        );
+      if (result.error) throw result.error;
+    } catch (error) {
+      console.error('Unable to update saved products:', error);
+      setWishlist(previousWishlist);
+      return { success: false, message: error instanceof Error ? error.message : 'Unable to update saved products.' };
+    }
+    return { success: true };
+  }, [userId, wishlist]);
 
   const isInWishlist = useCallback((productId: string) => wishlist.includes(productId), [wishlist]);
 

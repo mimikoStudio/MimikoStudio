@@ -192,6 +192,9 @@ After deployment, you need to set up the Supabase database.
 1. Go to [Supabase SQL Editor](https://supabase.com/dashboard/project/zshfxzdtosfvtngctftn/sql)
 2. Copy contents of `supabase/migrations/001_initial_schema.sql`
 3. Paste and run
+4. Apply the remaining reviewed migrations in numeric order. Migrations `015` and `016` add safe profile role policies, backfill signed-up users, publish the editorial theme, create the newsletter table, and add unpublished starter products. Add verified photos/details to starter products before publishing them.
+
+The installable PWA manifest, offline fallback, and service worker are included in the production build. Deploy over HTTPS for browser installation prompts; Supabase authentication and API requests are never served from the service-worker cache.
 
 ---
 

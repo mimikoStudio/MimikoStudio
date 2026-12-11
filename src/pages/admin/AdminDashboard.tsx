@@ -5,6 +5,7 @@ import {
   Calendar, Eye, FileText, FolderTree, Image as ImageIcon, LayoutDashboard,
   LogOut, Menu, MessageSquare, Package, Palette, Settings, ShoppingCart,
   TrendingUp, X,
+  Users,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import LanguageSwitcher from '../../components/LanguageSwitcher';
@@ -24,8 +25,9 @@ import DynamicContentManager from '../../components/admin/DynamicContentManager'
 import FestivalThemeManager from '../../components/admin/FestivalThemeManager';
 import ThemeManager from '../../components/admin/ThemeManager';
 import InvoiceManager from '../../components/admin/InvoiceManager';
+import UsersManager from '../../components/admin/UsersManager';
 
-type Tab = 'overview' | 'products' | 'categories' | 'inquiries' | 'appointments' | 'orders' | 'invoices' | 'reports' | 'hero-banners' | 'gallery' | 'collections' | 'dynamic-content' | 'theme' | 'festival-themes' | 'whatsapp' | 'settings';
+type Tab = 'overview' | 'products' | 'categories' | 'inquiries' | 'appointments' | 'orders' | 'invoices' | 'reports' | 'hero-banners' | 'gallery' | 'collections' | 'dynamic-content' | 'theme' | 'festival-themes' | 'whatsapp' | 'settings' | 'users';
 
 const navigationGroups: { label: string; tabs: { id: Tab; label: string; icon: ReactNode }[] }[] = [
   {
@@ -52,6 +54,7 @@ const navigationGroups: { label: string; tabs: { id: Tab; label: string; icon: R
       { id: 'inquiries', label: 'Inquiries', icon: <MessageSquare size={17} /> },
       { id: 'appointments', label: 'Appointments', icon: <Calendar size={17} /> },
       { id: 'invoices', label: 'Invoices', icon: <FileText size={17} /> },
+      { id: 'users', label: 'Users & roles', icon: <Users size={17} /> },
     ],
   },
   {
@@ -97,7 +100,7 @@ export default function AdminDashboard() {
         const { data, error } = await supabase.auth.getUser();
         if (error) throw error;
         if (!data.user) {
-          navigate('/admin/login');
+          navigate(`/admin/login?redirectTo=${encodeURIComponent(location.pathname)}`, { replace: true });
           return;
         }
         setAdminEmail(data.user.email ?? '');
@@ -109,7 +112,8 @@ export default function AdminDashboard() {
           .maybeSingle();
         if (profileError) throw profileError;
         if (profile?.role !== 'admin') {
-          setAuthError('This account does not have admin access.');
+          navigate('/', { replace: true });
+          return;
         }
       } catch (error) {
         console.error('Unable to verify admin session:', error);
@@ -123,6 +127,13 @@ export default function AdminDashboard() {
     return () => {
       active = false;
     };
+  }, [navigate, location.pathname]);
+
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') navigate('/admin/login', { replace: true });
+    });
+    return () => subscription.unsubscribe();
   }, [navigate]);
 
   const handleLogout = async () => {
@@ -265,6 +276,7 @@ export default function AdminDashboard() {
               {activeTab === 'appointments' && <AppointmentsManager />}
               {activeTab === 'orders' && <OrdersManager />}
               {activeTab === 'invoices' && <InvoiceManager />}
+              {activeTab === 'users' && <UsersManager />}
               {activeTab === 'reports' && <ReportsDashboard />}
               {activeTab === 'whatsapp' && <WhatsAppSettingsManager />}
               {activeTab === 'settings' && <SiteSettingsManager />}

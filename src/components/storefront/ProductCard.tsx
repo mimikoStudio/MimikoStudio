@@ -47,6 +47,13 @@ export default function ProductCard({ product, showWhatsApp = false }: ProductCa
       : result.message || t.common.error);
   };
 
+  const handleWishlist = async () => {
+    const result = await toggleWishlist(product.id);
+    setAnnouncement(result.success
+      ? `${productName} ${isWishlisted ? 'removed from' : 'added to'} favorites`
+      : result.message || t.common.error);
+  };
+
   return (
     <article className="product-card">
       <div className="product-card__media">
@@ -77,7 +84,7 @@ export default function ProductCard({ product, showWhatsApp = false }: ProductCa
         <button
           type="button"
           className="product-card__wishlist"
-          onClick={() => toggleWishlist(product.id)}
+          onClick={() => void handleWishlist()}
           aria-label={isWishlisted ? t.product.removeWishlist : t.product.addWishlist}
           aria-pressed={isWishlisted}
         >

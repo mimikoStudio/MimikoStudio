@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Lock, Mail, Eye, EyeOff } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
+import { getProfileRole, getSafeAdminRedirect } from '../../lib/auth';
 
 export default function AdminLogin() {
   const [email, setEmail] = useState('');
@@ -10,6 +11,30 @@ export default function AdminLogin() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    let active = true;
+    const redirectExistingAdmin = async () => {
+      if (!isSupabaseConfigured) return;
+      try {
+        const { data, error: sessionError } = await supabase.auth.getUser();
+        if (sessionError) throw sessionError;
+        if (!data.user) return;
+        const role = await getProfileRole(data.user.id);
+        if (active && role === 'admin') {
+          const requestedPath = getSafeAdminRedirect(new URLSearchParams(location.search).get('redirectTo'));
+          navigate(requestedPath || '/admin', { replace: true });
+        }
+      } catch (authError) {
+        console.error('Unable to restore admin session:', authError);
+      }
+    };
+    void redirectExistingAdmin();
+    return () => {
+      active = false;
+    };
+  }, [location.search, navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -20,11 +45,16 @@ export default function AdminLogin() {
     setLoading(true);
     setError('');
     try {
-      const { data, error: authError } = await supabase.auth.signInWithPassword({ email, password });
+      const { data, error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (authError) throw authError;
-      if (data.user) {
-        navigate('/admin');
+      if (!data.user) throw new Error('Sign-in completed without a user session.');
+      const role = await getProfileRole(data.user.id);
+      if (role !== 'admin') {
+        setError('This account does not have admin access.');
+        return;
       }
+      const requestedPath = getSafeAdminRedirect(new URLSearchParams(location.search).get('redirectTo'));
+      navigate(requestedPath || '/admin', { replace: true });
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Login failed. Please check your credentials.');
     } finally {

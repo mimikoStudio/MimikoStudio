@@ -1,10 +1,43 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Facebook, Instagram, MapPin, MessageCircle, Pin, Youtube } from 'lucide-react';
+import { ArrowRight, Facebook, Instagram, MapPin, MessageCircle, Pin, Youtube } from 'lucide-react';
 import { useSiteSettings } from '../context/SiteSettingsContext';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
 export default function Footer() {
   const { settings } = useSiteSettings();
+  const [newsletterEmail, setNewsletterEmail] = useState('');
+  const [newsletterMessage, setNewsletterMessage] = useState('');
+  const [newsletterLoading, setNewsletterLoading] = useState(false);
+
+  const subscribe = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setNewsletterMessage('');
+    if (!isSupabaseConfigured) {
+      setNewsletterMessage('Newsletter sign-up is currently unavailable.');
+      return;
+    }
+
+    setNewsletterLoading(true);
+    try {
+      const email = newsletterEmail.trim().toLowerCase();
+      const { error } = await supabase.from('newsletter_subscribers').insert({ email });
+      if (error?.code === '23505') {
+        setNewsletterMessage('You are already on our list. Thank you!');
+      } else if (error) {
+        throw error;
+      } else {
+        setNewsletterMessage('Thank you. Look out for a note from our studio.');
+        setNewsletterEmail('');
+      }
+    } catch (error) {
+      console.error('Unable to subscribe to the newsletter:', error);
+      setNewsletterMessage('We could not subscribe you just now. Please try again.');
+    } finally {
+      setNewsletterLoading(false);
+    }
+  };
 
   // Listen for settings updates
   useEffect(() => {
@@ -17,7 +50,30 @@ export default function Footer() {
   }, []);
 
   return (
-    <footer className="bg-chocolate text-ivory/80">
+    <footer className="site-footer bg-chocolate text-ivory/80">
+      <section className="newsletter-banner" aria-labelledby="newsletter-heading">
+        <div className="newsletter-banner__inner">
+          <h2 id="newsletter-heading">Subscribe to get 10% off<br /> your first order</h2>
+          <form onSubmit={subscribe} className="newsletter-form">
+            <label htmlFor="newsletter-email" className="sr-only">Your email address</label>
+            <input
+              id="newsletter-email"
+              type="email"
+              autoComplete="email"
+              required
+              maxLength={254}
+              placeholder="Drop your email here"
+              value={newsletterEmail}
+              onChange={(event) => setNewsletterEmail(event.target.value)}
+              disabled={newsletterLoading}
+            />
+            <button type="submit" aria-label="Subscribe" disabled={newsletterLoading}>
+              <ArrowRight size={20} aria-hidden="true" />
+            </button>
+            <p className="newsletter-form__message" role="status" aria-live="polite">{newsletterMessage}</p>
+          </form>
+        </div>
+      </section>
       <div className="gold-divider-thick" />
       
       {/* Main Footer */}

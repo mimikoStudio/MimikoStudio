@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  ArrowRight,
   Check,
+  ChevronLeft,
   ChevronRight,
   Heart,
   MessageCircle,
@@ -12,6 +14,7 @@ import {
   Share2,
   Shield,
   ShoppingBag,
+  Star,
   Truck,
   ZoomIn,
 } from 'lucide-react';
@@ -62,6 +65,8 @@ export default function ProductDetail() {
   const [activeTab, setActiveTab] = useState<ProductTab>('description');
   const [cartMessage, setCartMessage] = useState('');
   const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const [rating, setRating] = useState({ average: 0, count: 0 });
+  const relatedGridRef = useRef<HTMLDivElement>(null);
 
   const localized = (english: string, hindi?: string, gujarati?: string) => {
     if (language === 'hi') return hindi || english;
@@ -154,7 +159,7 @@ export default function ProductDetail() {
           .eq('category_id', categoryId)
           .eq('is_published', true)
           .neq('id', productId)
-          .limit(4);
+          .limit(8);
         if (error) throw error;
         if (active) setRelatedProducts(data || []);
       } catch (error) {
@@ -164,6 +169,34 @@ export default function ProductDetail() {
     }
 
     void fetchRelatedProducts();
+    return () => {
+      active = false;
+    };
+  }, [product]);
+
+  useEffect(() => {
+    if (!product) return;
+    let active = true;
+    const fetchRating = async () => {
+      const { data, error } = await supabase
+        .from('reviews')
+        .select('rating')
+        .eq('product_id', product.id)
+        .eq('is_approved', true);
+      if (error) {
+        console.error('Unable to load product rating:', error);
+        return;
+      }
+      if (!active) return;
+      const ratings = data || [];
+      setRating({
+        average: ratings.length
+          ? ratings.reduce((total, review) => total + review.rating, 0) / ratings.length
+          : 0,
+        count: ratings.length,
+      });
+    };
+    void fetchRating();
     return () => {
       active = false;
     };
@@ -256,10 +289,14 @@ export default function ProductDetail() {
     ? localized(product.category.name, product.category.name_hi, product.category.name_gu)
     : 'Fabric Art';
   const isWishlisted = isInWishlist(product.id);
+  const handleWishlist = async () => {
+    const result = await toggleWishlist(product.id);
+    if (!result.success) setCartMessage(result.message || t.common.error);
+  };
   const tabs: { id: ProductTab; label: string }[] = [
     { id: 'description', label: t.product.description },
     { id: 'details', label: t.product.details },
-    { id: 'reviews', label: t.product.reviews },
+    { id: 'reviews', label: `${t.product.reviews}${rating.count ? ` (${rating.count})` : ''}` },
     { id: 'shipping', label: 'Shipping' },
   ];
   const viewerImages = images.map((image) => ({
@@ -284,7 +321,7 @@ export default function ProductDetail() {
         <ChevronRight size={14} aria-hidden="true" />
         {product.category && (
           <>
-            <Link to={`/shop?category=${product.category.slug}`} className="product-breadcrumb__link">{categoryName}</Link>
+            <Link to={`/shop?category=${product.category.id}`} className="product-breadcrumb__link">{categoryName}</Link>
             <ChevronRight size={14} aria-hidden="true" />
           </>
         )}
@@ -302,6 +339,7 @@ export default function ProductDetail() {
                 aria-label={`${t.product.viewDetails}: ${productName}`}
               >
                 <img
+                  key={activeImage.id}
                   src={getProductImageUrl(activeImage.image_url)}
                   alt={activeImage.alt_text || productName}
                   onError={(event) => event.currentTarget.remove()}
@@ -349,6 +387,14 @@ export default function ProductDetail() {
           <Link to="/shop" className="product-back-link"><ArrowLeft size={15} aria-hidden="true" /> Back to shop</Link>
           <p className="product-category-label">{categoryName}</p>
           <h1 className="product-title">{productName}</h1>
+          <div className="product-rating" aria-label={rating.count ? `${rating.average.toFixed(1)} out of 5 from ${rating.count} reviews` : 'No reviews yet'}>
+            <span className="product-rating__stars" aria-hidden="true">
+              {Array.from({ length: 5 }, (_, index) => (
+                <Star key={index} size={15} className={index < Math.round(rating.average) ? 'is-filled' : ''} />
+              ))}
+            </span>
+            <span>{rating.count ? `${rating.average.toFixed(1)} (${rating.count} reviews)` : 'No reviews yet'}</span>
+          </div>
           <div className="product-price-row">
             <span className="product-price">{currencyFormatter.format(currentPrice)}</span>
             {hasDiscount && <span className="product-price product-price--was">{currencyFormatter.format(product.price)}</span>}
@@ -361,10 +407,8 @@ export default function ProductDetail() {
               {product.stock_quantity === 0
                 ? t.product.outOfStock
                 : product.stock_quantity <= 3
-                  ? t.product.onlyLeft.replace('{count}', String(product.stock_quantity))
-                  : product.stock_quantity <= 10
-                    ? t.product.limitedStock
-                    : t.product.inStock}
+                  ? `${t.product.onlyLeft.replace('{count}', String(product.stock_quantity))} · Current stock: ${product.stock_quantity}`
+                  : `${t.product.inStock} · Current stock: ${product.stock_quantity}`}
             </span>
           </div>
 
@@ -441,16 +485,17 @@ export default function ProductDetail() {
               {cartMessage === t.common.success ? <Check size={18} aria-hidden="true" /> : <ShoppingBag size={18} aria-hidden="true" />}
               {isAddingToCart ? t.common.loading : product.stock_quantity === 0 ? t.product.outOfStock : t.product.addToCart}
             </button>
-            <button
-              type="button"
-              className={`product-actions__wishlist${isWishlisted ? ' is-selected' : ''}`}
-              onClick={() => toggleWishlist(product.id)}
-              aria-label={isWishlisted ? t.product.removeWishlist : t.product.addWishlist}
-              aria-pressed={isWishlisted}
-            >
-              <Heart size={20} aria-hidden="true" className={isWishlisted ? 'fill-current' : ''} />
-            </button>
           </div>
+          <button
+          type="button"
+          className={`product-actions__wishlist${isWishlisted ? ' is-selected' : ''}`}
+          onClick={() => void handleWishlist()}
+          aria-label={isWishlisted ? t.product.removeWishlist : t.product.addWishlist}
+          aria-pressed={isWishlisted}
+          >
+          <Heart size={20} aria-hidden="true" className={isWishlisted ? 'fill-current' : ''} />
+          <span>{isWishlisted ? 'Saved to favorites' : 'Favorite'}</span>
+          </button>
           <p className="product-feedback" aria-live="polite">{cartMessage}</p>
 
           <div className="product-delivery">
@@ -533,12 +578,27 @@ export default function ProductDetail() {
               <span className="product-category-label">More from the studio</span>
               <h2 id="related-products-heading">{t.product.relatedProducts}</h2>
             </div>
-            <Link to="/shop" className="product-related__all">Shop all pieces <ChevronRight size={16} aria-hidden="true" /></Link>
+            <div className="product-related__controls">
+              <button
+                type="button"
+                aria-label="Previous products"
+                onClick={() => relatedGridRef.current?.scrollBy({ left: -320, behavior: 'smooth' })}
+              >
+                <ChevronLeft size={18} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label="Next products"
+                onClick={() => relatedGridRef.current?.scrollBy({ left: 320, behavior: 'smooth' })}
+              >
+                <ChevronRight size={18} aria-hidden="true" />
+              </button>
+            </div>
           </div>
           {relatedError ? (
             <p className="text-coffee" role="status">{t.common.error}</p>
           ) : (
-            <div className="product-related__grid">
+            <div className="product-related__grid" ref={relatedGridRef}>
               {relatedProducts.map((relatedProduct) => {
                 const relatedName = localized(relatedProduct.name, relatedProduct.name_hi, relatedProduct.name_gu);
                 const relatedImage = relatedProduct.images?.[0]?.image_url;
@@ -561,6 +621,9 @@ export default function ProductDetail() {
                 );
               })}
             </div>
+          )}
+          {!relatedError && (
+            <Link to="/shop" className="product-related__more">More products <ArrowRight size={15} aria-hidden="true" /></Link>
           )}
         </section>
       )}

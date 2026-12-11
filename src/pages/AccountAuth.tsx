@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Lock, Mail, UserRound } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { getProfileRole, getSafeAdminRedirect } from '../lib/auth';
 
 type AuthMode = 'signin' | 'signup';
 
@@ -15,6 +16,28 @@ export default function AccountAuth() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    let active = true;
+    const redirectExistingAdmin = async () => {
+      if (!isSupabaseConfigured) return;
+      try {
+        const { data, error: sessionError } = await supabase.auth.getUser();
+        if (sessionError) throw sessionError;
+        if (!data.user) return;
+        const role = await getProfileRole(data.user.id);
+        const adminRedirect = getSafeAdminRedirect(new URLSearchParams(location.search).get('redirectTo'));
+        if (active && role === 'admin') navigate(adminRedirect || '/admin', { replace: true });
+      } catch (authError) {
+        console.error('Unable to restore account session:', authError);
+      }
+    };
+    void redirectExistingAdmin();
+    return () => {
+      active = false;
+    };
+  }, [location.search, navigate]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -42,19 +65,22 @@ export default function AccountAuth() {
         if (signUpError) throw signUpError;
 
         if (data.session) {
-          navigate('/', { replace: true });
+          navigate('/shop', { replace: true });
         } else {
           setNotice('Account created. Check your email to confirm your address, then sign in.');
         }
         return;
       }
 
-      const { error: signInError } = await supabase.auth.signInWithPassword({
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
       });
       if (signInError) throw signInError;
-      navigate('/', { replace: true });
+      if (!data.user) throw new Error('Sign-in completed without a user session.');
+      const role = await getProfileRole(data.user.id);
+      const adminRedirect = getSafeAdminRedirect(new URLSearchParams(location.search).get('redirectTo'));
+      navigate(role === 'admin' ? adminRedirect || '/admin' : '/shop', { replace: true });
     } catch (authError) {
       setError(authError instanceof Error ? authError.message : 'Unable to complete account request.');
     } finally {
