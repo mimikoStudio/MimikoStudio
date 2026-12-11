@@ -106,7 +106,7 @@ export async function getActiveNotifications(): Promise<DynamicNotification[]> {
   try {
     const now = new Date().toISOString();
     const { data, error } = await supabase
-      .from('notifications')
+      .from('site_announcements')
       .select('*')
       .eq('is_active', true)
       .or(`expires_at.is.null,expires_at.gt.${now}`)
@@ -123,7 +123,7 @@ export async function getActiveNotifications(): Promise<DynamicNotification[]> {
 export async function getAllNotifications(): Promise<DynamicNotification[]> {
   try {
     const { data, error } = await supabase
-      .from('notifications')
+      .from('site_announcements')
       .select('*')
       .order('created_at', { ascending: false });
 
@@ -138,7 +138,7 @@ export async function getAllNotifications(): Promise<DynamicNotification[]> {
 export async function createNotification(notification: Partial<DynamicNotification>): Promise<{ success: boolean; data?: DynamicNotification; error?: string }> {
   try {
     const { data, error } = await supabase
-      .from('notifications')
+      .from('site_announcements')
       .insert([notification])
       .select()
       .single();
@@ -154,7 +154,7 @@ export async function createNotification(notification: Partial<DynamicNotificati
 export async function updateNotification(id: string, updates: Partial<DynamicNotification>): Promise<{ success: boolean; error?: string }> {
   try {
     const { error } = await supabase
-      .from('notifications')
+      .from('site_announcements')
       .update(updates)
       .eq('id', id);
 
@@ -169,7 +169,7 @@ export async function updateNotification(id: string, updates: Partial<DynamicNot
 export async function deleteNotification(id: string): Promise<{ success: boolean; error?: string }> {
   try {
     const { error } = await supabase
-      .from('notifications')
+      .from('site_announcements')
       .delete()
       .eq('id', id);
 

@@ -126,7 +126,7 @@ function GalleryCategoriesManager({ categories, onRefresh }: { categories: Galle
     if (!file) return;
 
     setUploading(true);
-    const result = await uploadImage(file, 'gallery-covers');
+    const result = await uploadImage(file, 'gallery-covers', 'gallery-images');
     
     if (result.success && result.url) {
       setFormData(prev => ({ ...prev, cover_image_url: result.url }));
@@ -368,7 +368,7 @@ function GalleryCategoriesManager({ categories, onRefresh }: { categories: Galle
                       type="button"
                       onClick={() => {
                         const path = getStoragePathFromUrl(formData.cover_image_url || '');
-                        if (path) deleteImage(path);
+                        if (path) deleteImage(path, 'gallery-images');
                         setFormData({ ...formData, cover_image_url: '' });
                       }}
                       className="absolute top-2 right-2 w-8 h-8 bg-chocolate/80 hover:bg-chocolate text-ivory rounded-full flex items-center justify-center"
@@ -503,7 +503,7 @@ function GalleryImagesManager({
 
     if (files.length === 1) {
       // Single file upload
-      const result = await uploadImage(files[0], folder);
+      const result = await uploadImage(files[0], folder, 'gallery-images');
       
       if (result.success && result.url) {
         setFormData(prev => ({ ...prev, image_url: result.url }));
@@ -512,7 +512,7 @@ function GalleryImagesManager({
       }
     } else {
       // Multiple file upload
-      const results = await uploadMultipleImages(Array.from(files), folder);
+      const results = await uploadMultipleImages(Array.from(files), folder, 'gallery-images');
       
       const successfulUploads = results.filter(r => r.success && r.url);
       
@@ -534,7 +534,10 @@ function GalleryImagesManager({
       }
       
       if (results.some(r => !r.success)) {
-        alert(`Some uploads failed. Check console for details.`);
+        const failures = results
+          .filter(result => !result.success)
+          .map(result => result.error || 'Upload failed');
+        alert(`Some uploads failed:\n\n${failures.join('\n')}`);
       }
     }
     
@@ -582,7 +585,7 @@ function GalleryImagesManager({
     if (image) {
       const path = getStoragePathFromUrl(image.image_url);
       if (path) {
-        await deleteImage(path);
+        await deleteImage(path, 'gallery-images');
       }
     }
 
@@ -767,7 +770,7 @@ function GalleryImagesManager({
                       type="button"
                       onClick={() => {
                         const path = getStoragePathFromUrl(formData.image_url || '');
-                        if (path) deleteImage(path);
+                        if (path) deleteImage(path, 'gallery-images');
                         setFormData({ ...formData, image_url: '' });
                       }}
                       className="absolute top-2 right-2 w-8 h-8 bg-chocolate/80 hover:bg-chocolate text-ivory rounded-full flex items-center justify-center"

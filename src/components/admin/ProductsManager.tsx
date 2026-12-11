@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../../lib/supabase';
 import { Plus, Edit, Trash2, Search, Filter, Upload, X, Image as ImageIcon } from 'lucide-react';
 import { useProducts, useCategories } from '../../hooks/useData';
+import { deleteImage, getStoragePathFromUrl, uploadImage as uploadImageToStorage } from '../../lib/storageService';
 
 export default function ProductsManager() {
   const { products, loading, error: fetchError, refetch } = useProducts({ showAll: true }); // Show all products including drafts
@@ -36,7 +37,7 @@ export default function ProductsManager() {
     is_published: true, // Default to published so products show on website
     seo_title: '',
     seo_description: '',
-    images: [] as string[], // Now stores base64 data URLs
+    images: [] as string[],
   });
 
   useEffect(() => {
@@ -70,68 +71,26 @@ export default function ProductsManager() {
     p.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  // Convert image to base64
-  const fileToBase64 = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = error => reject(error);
-    });
-  };
-
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files) return;
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
 
-    const newImages: string[] = [];
+    const remainingSlots = Math.max(0, 5 - formData.images.length);
+    const filesToUpload = files.slice(0, remainingSlots);
+    const uploadedImages: string[] = [];
     const errors: string[] = [];
-    
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-      
-      // Validate file type
-      if (!file.type.startsWith('image/')) {
-        errors.push(`${file.name}: Not an image file`);
-        continue;
-      }
 
-      // Validate file size (max 1MB for base64 to avoid database issues)
-      const maxSize = 1 * 1024 * 1024; // 1MB
-      if (file.size > maxSize) {
-        errors.push(`${file.name}: Too large (${(file.size / 1024 / 1024).toFixed(2)}MB). Max 1MB.`);
-        continue;
-      }
-
-      try {
-        const base64 = await fileToBase64(file);
-        newImages.push(base64);
-      } catch (error: any) {
-        errors.push(`${file.name}: ${error.message}`);
-      }
+    for (const file of filesToUpload) {
+      const result = await uploadImageToStorage(file, 'products', 'product-images');
+      if (result.success && result.url) uploadedImages.push(result.url);
+      else errors.push(`${file.name}: ${result.error || 'Upload failed'}`);
     }
 
-    // Show errors if any
-    if (errors.length > 0) {
-      alert(`Some images failed to upload:\n\n${errors.join('\n')}`);
+    if (files.length > remainingSlots) errors.push('Only five product images can be saved.');
+    if (errors.length > 0) alert(errors.join('\n'));
+    if (uploadedImages.length > 0) {
+      setFormData(prev => ({ ...prev, images: [...prev.images, ...uploadedImages] }));
     }
-
-    // Add new images to existing ones
-    const totalImages = [...formData.images, ...newImages].slice(0, 5); // Max 5 images
-    setFormData(prev => ({
-      ...prev,
-      images: totalImages
-    }));
-
-    // Show success message
-    if (newImages.length > 0) {
-      console.log(`✅ Successfully converted ${newImages.length} images to base64`);
-      alert(`✅ Successfully added ${newImages.length} image${newImages.length > 1 ? 's' : ''}!`);
-    } else {
-      console.warn('⚠️ No images were successfully converted');
-    }
-
-    // Reset input
     e.target.value = '';
   };
 
@@ -279,11 +238,8 @@ export default function ProductsManager() {
               // Only delete if no other product references this image
               if (!references || references.length === 0) {
                 // Extract path from URL
-                const urlParts = oldUrl.split('/storage/v1/object/public/');
-                if (urlParts.length > 1) {
-                  const storagePath = urlParts[1];
-                  await supabase.storage.from('product-images').remove([storagePath]);
-                }
+                const storagePath = getStoragePathFromUrl(oldUrl);
+                if (storagePath) await deleteImage(storagePath, 'product-images');
               }
             } catch (cleanupError) {
               // Silently fail cleanup - don't block the main operation

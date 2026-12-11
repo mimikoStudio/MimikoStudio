@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useSiteSettings } from '../../context/SiteSettingsContext';
-import { supabase } from '../../lib/supabase';
+import { uploadImage } from '../../lib/storageService';
 import { 
   Palette, Type, Image, Layout, Navigation, Share2, 
   Phone, MessageSquare, ShoppingBag, Save, RotateCcw, Eye,
@@ -68,79 +68,13 @@ export default function SiteSettingsManager() {
   const handleImageUpload = async (key: string, file: File) => {
     try {
       setMessage({ type: 'success', text: '📤 Uploading image...' });
-      
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${key}/${Date.now()}.${fileExt}`;
-      
-      // Try website-content bucket first
-      let uploadError: any = null;
-      let publicUrl = '';
-      
-      try {
-        const { error } = await supabase.storage
-          .from('website-content')
-          .upload(fileName, file, {
-            cacheControl: '3600',
-            upsert: false,
-          });
-        
-        if (error) {
-          uploadError = error;
-        } else {
-          const { data: { publicUrl: url } } = supabase.storage
-            .from('website-content')
-            .getPublicUrl(fileName);
-          publicUrl = url;
-        }
-      } catch (err: any) {
-        uploadError = err;
+      const result = await uploadImage(file, key, 'website-content');
+      if (!result.success || !result.url) {
+        throw new Error(result.error || 'Storage did not return an image URL.');
       }
-      
-      // If website-content fails, try product-images bucket
-      if (uploadError) {
-        console.log('website-content bucket failed, trying product-images...');
-        try {
-          const { error } = await supabase.storage
-            .from('product-images')
-            .upload(fileName, file, {
-              cacheControl: '3600',
-              upsert: false,
-            });
-          
-          if (error) {
-            uploadError = error;
-          } else {
-            const { data: { publicUrl: url } } = supabase.storage
-              .from('product-images')
-              .getPublicUrl(fileName);
-            publicUrl = url;
-            uploadError = null;
-          }
-        } catch (err: any) {
-          uploadError = err;
-        }
-      }
-      
-      // If both buckets fail, convert to base64
-      if (uploadError) {
-        console.log('Both buckets failed, converting to base64...');
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          const base64 = reader.result as string;
-          updateLocalSetting(key, base64);
-          setMessage({ type: 'success', text: '✅ Image uploaded successfully (stored as base64)' });
-        };
-        reader.onerror = () => {
-          setMessage({ type: 'error', text: '❌ Error uploading image: ' + uploadError.message });
-        };
-        reader.readAsDataURL(file);
-        return;
-      }
-      
-      // Save the public URL
-      updateLocalSetting(key, publicUrl);
+
+      updateLocalSetting(key, result.url);
       setMessage({ type: 'success', text: '✅ Image uploaded successfully!' });
-      
     } catch (error: any) {
       console.error('Upload error:', error);
       setMessage({ type: 'error', text: '❌ Error uploading image: ' + error.message });

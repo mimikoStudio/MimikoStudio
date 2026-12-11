@@ -1,0 +1,2 @@
+[functions.guest-checkout]
+verify_jwt = false

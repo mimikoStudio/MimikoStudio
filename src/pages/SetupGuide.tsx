@@ -26,7 +26,7 @@ export default function SetupGuide() {
           </div>
           <ol className="list-decimal list-inside space-y-2 text-sm text-espresso/70 ml-4">
             <li>Go to <a href="https://supabase.com" target="_blank" rel="noopener noreferrer" className="text-champagne underline">supabase.com</a> and create an account</li>
-            <li>Create a new project — note your project URL and password</li>
+            <li>Create a new project — note its Project URL and Project Reference ID. Do not put the database password in the website.</li>
             <li>Wait for the project to finish initializing</li>
           </ol>
         </div>
@@ -40,7 +40,7 @@ export default function SetupGuide() {
             </h2>
           </div>
           <ol className="list-decimal list-inside space-y-2 text-sm text-espresso/70 ml-4">
-            <li>In your Supabase dashboard, go to <strong>Settings → API</strong></li>
+            <li>In your Supabase dashboard, open <strong>Project Settings → API Keys</strong></li>
             <li>Copy your <strong>Project URL</strong> (e.g., <code className="bg-ivory px-1 rounded">https://xxxxx.supabase.co</code>)</li>
             <li>Copy the <strong>publishable key</strong> for the browser client</li>
             <li>Never put a secret/service-role key in the frontend, Git, or chat</li>
@@ -74,12 +74,20 @@ VITE_SUPABASE_PUBLISHABLE_KEY=your-publishable-key-here`}
             </h2>
           </div>
           <ol className="list-decimal list-inside space-y-2 text-sm text-espresso/70 ml-4">
-            <li>In Supabase dashboard, go to <strong>SQL Editor</strong></li>
-            <li>Use the separate staging project first</li>
-            <li>Review the complete migration before running anything in SQL Editor</li>
-            <li>Do not run legacy setup scripts or migrations that have not been approved</li>
-            <li>Verify tables, policies, storage, and guest/customer/admin behavior in staging</li>
+            <li>Use the new, empty staging project first and open its <strong>SQL Editor</strong></li>
+            <li>Paste the complete approved <code className="bg-ivory px-1 rounded">supabase/staging/001_mimiko_fresh_baseline.sql</code> file and run it there only</li>
+            <li>Do not run legacy setup scripts or apply the staging baseline to production</li>
+            <li>Deploy the guest checkout Edge Function from a terminal after linking the CLI to the staging Project Reference ID</li>
+            <li>Test guest, customer, and admin access in staging before considering production</li>
           </ol>
+          <p className="text-xs text-espresso/50 mt-3">
+            Use a terminal with the Supabase CLI installed and run <code className="bg-ivory px-1 rounded">supabase login</code> first.
+          </p>
+          <pre className="bg-espresso text-pearl/80 p-4 mt-4 rounded-sm text-xs overflow-x-auto">
+{`supabase login
+supabase link --project-ref YOUR_STAGING_PROJECT_REF
+supabase functions deploy guest-checkout --project-ref YOUR_STAGING_PROJECT_REF`}
+          </pre>
         </div>
 
         {/* Step 5 */}
@@ -94,9 +102,12 @@ VITE_SUPABASE_PUBLISHABLE_KEY=your-publishable-key-here`}
             <li>Push your code to a GitHub repository</li>
             <li>Go to <strong>Settings → Pages</strong> in your repository</li>
             <li>Set source to <strong>GitHub Actions</strong></li>
-            <li>Add repository secrets: <code className="bg-ivory px-1 rounded">VITE_SUPABASE_URL</code> and <code className="bg-ivory px-1 rounded">VITE_SUPABASE_PUBLISHABLE_KEY</code> (the legacy <code className="bg-ivory px-1 rounded">VITE_SUPABASE_ANON_KEY</code> is also accepted)</li>
-            <li>Push to <code className="bg-ivory px-1 rounded">main</code> branch to trigger deployment</li>
+            <li>Under <strong>Settings → Secrets and variables → Actions</strong>, add repository secrets <code className="bg-ivory px-1 rounded">VITE_SUPABASE_URL</code> and <code className="bg-ivory px-1 rounded">VITE_SUPABASE_PUBLISHABLE_KEY</code> (legacy <code className="bg-ivory px-1 rounded">VITE_SUPABASE_ANON_KEY</code> is accepted)</li>
+            <li>Run the <strong>Deploy to GitHub Pages</strong> workflow from the Actions tab, or push to <code className="bg-ivory px-1 rounded">main</code></li>
           </ol>
+          <p className="text-xs text-espresso/50 mt-3">
+            Vite embeds these values at build time. Adding or changing repository secrets requires a new deployment; it does not create database tables or deploy the Edge Function. The workflow fails clearly if the URL or both supported public keys are missing.
+          </p>
         </div>
 
         {/* Step 6 */}
@@ -125,6 +136,7 @@ VITE_SUPABASE_PUBLISHABLE_KEY=your-publishable-key-here`}
           <ul className="space-y-2 text-sm text-espresso/70 ml-4">
             <li className="flex items-center gap-2"><CheckCircle size={12} className="text-champagne" /> <code className="bg-ivory px-1 rounded">product-images</code> (public)</li>
             <li className="flex items-center gap-2"><CheckCircle size={12} className="text-champagne" /> <code className="bg-ivory px-1 rounded">gallery-images</code> (public)</li>
+            <li className="flex items-center gap-2"><CheckCircle size={12} className="text-champagne" /> <code className="bg-ivory px-1 rounded">website-content</code> (public)</li>
             <li className="flex items-center gap-2"><CheckCircle size={12} className="text-champagne" /> <code className="bg-ivory px-1 rounded">inquiry-references</code> (private)</li>
             <li className="flex items-center gap-2"><CheckCircle size={12} className="text-champagne" /> <code className="bg-ivory px-1 rounded">customer-uploads</code> (private)</li>
           </ul>

@@ -6,9 +6,9 @@ This is a static review of SQL checked into the repository. No SQL was executed 
 
 The browser-based database setup wizards, automatic SQL helpers, and repository Edge Functions that performed setup with a service-role key have been removed. The setup route is informational only, and the admin dashboard now checks `profiles.role = 'admin'` before showing its controls. These frontend checks do not replace database RLS; the reviewed migration must still enforce authorization. Removing function source does not remove a function already deployed to Supabase; verify and disable any deployed `auto-setup` or `setup-database` function in each project.
 
-The configured browser REST schema request returned `401 Invalid API key`. The anonymous Storage metadata request returned zero visible buckets, which does not prove that the project has no buckets. The workspace has no Supabase CLI, `psql`, `pg_dump`, or configured database connection variables. Therefore the live schema, policies, Storage buckets, and migration history remain unknown; a backup and non-production role tests cannot be performed yet.
+The user-provided, read-only catalog results for the new staging project show no `public` tables, no policies, and no Storage buckets. The project does have an enabled `ensure_rls` DDL event trigger backed by `public.rls_auto_enable()` with a fixed `pg_catalog` search path; the draft below leaves it intact. These results do not establish the state of production or any previously used project. The workspace has no Supabase CLI, `psql`, `pg_dump`, or configured database connection variables.
 
-**Do not apply any migration or standalone SQL until read-only live inspection and a backup are possible, the migration is tested on non-production, and the user explicitly approves the exact migration.** Never use a service-role key in the browser.
+**The updated fresh-staging baseline is approved for staging-only execution, but has not been run. Never apply it to production.** Production requires its own live read-only inventory, verified restorable backup, a separate data-preserving migration, and explicit approval. Never use a service-role key in the browser.
 
 The explicitly prohibited scripts were not run:
 
@@ -45,6 +45,7 @@ These are configured possibilities from repository SQL, **not verified live expo
 
 | SQL file | Static result |
 |---|---|
+| [`001_mimiko_fresh_baseline.sql`](../supabase/staging/001_mimiko_fresh_baseline.sql) | Draft for the verified-empty staging project only; creates a clean schema, least-privilege RLS, separate announcements and personal notifications, one canonical invoice schema, scoped Storage buckets, and a service-role-only atomic checkout RPC. It has not been applied. |
 | [`001_initial_schema.sql`](../supabase/migrations/001_initial_schema.sql) | Base schema. Some `SECURITY DEFINER` functions lack a fixed `search_path`; the role trigger only guards promotion to `admin`, and policies expose some public reads/inserts. |
 | [`002_fix_rls_policies.sql`](../supabase/migrations/002_fix_rls_policies.sql) | Replaces some core policies but does not remove all names from 001. Direct authenticated order and order-item inserts permit client-supplied prices/items. |
 | [`003_complete_rls_fix.sql`](../supabase/migrations/003_complete_rls_fix.sql) | **Forbidden/unsafe:** disables and re-enables RLS, then adds open CRUD policies to core/customer tables. |
@@ -81,10 +82,22 @@ The numbered migrations are intentionally left in `supabase/migrations/`. Standa
 
 ## Required sequence before database remediation
 
-1. Configure a read-only connection to the correct non-production project through secure workspace configuration. Do not paste credentials into chat or put privileged keys in browser code.
-2. Inventory live tables, columns, constraints, RLS status, every policy, Storage buckets/object policies, function definitions/privileges, and migration history using read-only catalog queries.
-3. Produce and verify a restorable backup before any change.
-4. Design one additive, data-preserving migration based on that exact live schema. Keep the notifications and invoice resolutions explicit; do not assume one of the checked-in schemas is deployed.
-5. Show the complete migration and wait for approval. Apply and test it only on non-production first.
-6. Test guest, customer, and admin roles, including cross-user reads, role changes, product/content writes, private uploads, invoice/notification visibility, and concurrent checkout/stock decrement.
-7. Only after those checks pass should a production rollout be considered. Do not start the pending UI redesign work before this gate is cleared.
+1. The empty staging project's schema, policies, buckets, and security-definer functions have been inspected read-only. Keep all tests on this project.
+2. The user approved the revised [`001_mimiko_fresh_baseline.sql`](../supabase/staging/001_mimiko_fresh_baseline.sql) for manual execution in staging only. It adds guest table grants for available booking slots and approved reviews. It has not been run by the assistant; confirm it is being pasted into the correct, empty staging project.
+3. After it runs, verify table/column/policy/bucket creation and test guest, customer, and admin roles—including cross-user reads, role-change denial, public/private upload access, and concurrent checkout/stock decrement.
+4. The storefront now calls the server-side `guest-checkout` function, and broadcast announcements use `site_announcements`. Deploy [`guest-checkout`](../supabase/functions/guest-checkout/index.ts) with the checked-in [`config.toml`](../supabase/config.toml); it uses Supabase's server-side `SUPABASE_SERVICE_ROLE_KEY` and does not expose it to the browser. Typecheck/build do not execute or integration-test the Edge Function.
+5. To bootstrap the first staging admin, create that account through Supabase Auth, then run this in the staging SQL Editor, replacing the placeholder with the account's sign-up email:
+
+   ```sql
+   UPDATE public.profiles
+   SET role = 'admin'
+   WHERE lower(email) = lower('YOUR_SIGNUP_EMAIL')
+     AND role = 'customer';
+   ```
+
+   Passwords cannot be read from Auth; use the normal password-reset flow if needed. Do not promote accounts in production as part of staging setup.
+6. Do not use any legacy migration as a substitute. Before production rollout, inventory production independently, produce and verify a restorable backup, prepare a separate data-preserving migration, show it for approval, and test the complete process on staging first.
+
+## Connecting GitHub Pages
+
+The GitHub Pages workflow reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` from repository Actions secrets at build time (the legacy `VITE_SUPABASE_ANON_KEY` remains supported). After creating the Supabase project and initializing its schema/function, add those two public client values under **Settings → Secrets and variables → Actions**, then rerun **Deploy to GitHub Pages**. The workflow fails if the URL or both supported public keys are missing. Adding secrets does not create a Supabase project, run SQL, or deploy an Edge Function. Only the publishable/anon key belongs in this browser build; never add a service-role key.

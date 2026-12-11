@@ -95,7 +95,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
   const totalPrice = items.reduce((sum, item) => {
-    const price = item.product.sale_price || item.product.price;
+    const price = item.product.sale_price ?? item.product.price;
     return sum + price * item.quantity;
   }, 0);
 

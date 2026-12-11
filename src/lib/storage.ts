@@ -1,45 +1,6 @@
 import { supabase } from '../lib/supabase';
 
 // ============================================
-// AUTO-CREATE STORAGE BUCKETS
-// Call this on admin dashboard load
-// ============================================
-export async function ensureStorageBuckets() {
-  const buckets = [
-    { name: 'product-images', public: true },
-    { name: 'gallery-images', public: true },
-    { name: 'inquiry-references', public: false },
-    { name: 'customer-uploads', public: false },
-  ];
-
-  const results: { name: string; success: boolean; error?: string }[] = [];
-
-  for (const bucket of buckets) {
-    try {
-      const { error } = await supabase.storage.createBucket(bucket.name, {
-        public: bucket.public,
-        fileSizeLimit: 5242880, // 5MB
-        allowedMimeTypes: ['image/png', 'image/jpeg', 'image/gif', 'image/webp'],
-      });
-
-      if (error) {
-        if (error.message.includes('already exists')) {
-          results.push({ name: bucket.name, success: true });
-        } else {
-          results.push({ name: bucket.name, success: false, error: error.message });
-        }
-      } else {
-        results.push({ name: bucket.name, success: true });
-      }
-    } catch (err: any) {
-      results.push({ name: bucket.name, success: false, error: err.message });
-    }
-  }
-
-  return results;
-}
-
-// ============================================
 // UPLOAD IMAGE TO STORAGE
 // ============================================
 export async function uploadProductImage(file: File, productId?: string): Promise<string | null> {

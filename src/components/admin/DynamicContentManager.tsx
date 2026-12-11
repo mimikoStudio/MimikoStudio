@@ -5,7 +5,7 @@ import {
   createContentSection, 
   updateContentSection, 
   deleteContentSection,
-  getActiveNotifications,
+  getAllNotifications,
   createNotification,
   updateNotification,
   deleteNotification,
@@ -36,7 +36,7 @@ export default function DynamicContentManager() {
         const data = await getAllContentSections();
         setSections(data);
       } else if (activeTab === 'notifications') {
-        const data = await getActiveNotifications();
+        const data = await getAllNotifications();
         setNotifications(data);
       } else if (activeTab === 'business') {
         const data = await getBusinessProfile();

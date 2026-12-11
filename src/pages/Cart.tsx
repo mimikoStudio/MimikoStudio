@@ -1,15 +1,12 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ArrowLeft, Check, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useI18n } from '../i18n/I18nContext';
-import { createWhatsAppLink } from '../lib/supabase';
+import { createWhatsAppLink, isSupabaseConfigured, supabase } from '../lib/supabase';
 import { getImageUrl } from '../lib/imageUtils';
-import { createOrderWithStockUpdate, validateCartStock } from '../lib/stockValidation';
-
-const FREE_SHIPPING_MINIMUM = 1999;
-const SHIPPING_FEE = 99;
+import { useSiteSettings } from '../context/SiteSettingsContext';
 
 const currencyFormatter = new Intl.NumberFormat('en-IN', {
   style: 'currency',
@@ -20,12 +17,14 @@ const currencyFormatter = new Intl.NumberFormat('en-IN', {
 export default function Cart() {
   const { items, removeItem, updateQuantity, totalPrice, clearCart } = useCart();
   const { language, t } = useI18n();
+  const { settings } = useSiteSettings();
   const [showCheckout, setShowCheckout] = useState(false);
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
   const [orderNumber, setOrderNumber] = useState('');
   const [whatsAppUrl, setWhatsAppUrl] = useState('');
+  const idempotencyKey = useRef<string | null>(null);
   const [checkoutData, setCheckoutData] = useState({
     name: '',
     email: '',
@@ -36,7 +35,9 @@ export default function Cart() {
     notes: '',
   });
 
-  const shippingFee = totalPrice >= FREE_SHIPPING_MINIMUM ? 0 : SHIPPING_FEE;
+  const shippingFeeSetting = Number(settings.shipping_fee);
+  const freeShippingMinimum = Number(settings.free_shipping_minimum);
+  const shippingFee = totalPrice >= freeShippingMinimum ? 0 : shippingFeeSetting;
   const finalTotal = totalPrice + shippingFee;
   const locale = language === 'hi' ? 'hi-IN' : language === 'gu' ? 'gu-IN' : 'en-IN';
 
@@ -56,68 +57,61 @@ export default function Cart() {
     setIsSubmitting(true);
 
     try {
-      const stockValidation = await validateCartStock(
-        items.map((item) => ({
-          productId: item.product.id,
-          quantity: item.quantity,
-        })),
-      );
-
-      if (!stockValidation.allValid) {
-        const messages = stockValidation.results
-          .filter((result) => !result.valid)
-          .map((result) => result.message)
-          .join(' ');
-        setCheckoutError(messages || t.product.outOfStock);
-        setIsSubmitting(false);
-        return;
+      if (!isSupabaseConfigured) {
+        throw new Error('Checkout is unavailable because the store is not connected to Supabase.');
       }
 
-      const nextOrderNumber = `ORD-${Date.now()}`;
-      const orderData = {
-        order_number: nextOrderNumber,
-        customer_name: checkoutData.name,
-        email: checkoutData.email,
-        phone: checkoutData.phone,
-        shipping_address: `${checkoutData.address}, ${checkoutData.city} - ${checkoutData.pincode}`,
-        subtotal: totalPrice,
-        shipping_fee: shippingFee,
-        discount_amount: 0,
-        total_amount: finalTotal,
-        payment_status: 'pending',
-        order_status: 'pending',
-      };
-      const orderItems = items.map((item) => ({
-        product_id: item.product.id,
-        product_name: item.product.name,
-        unit_price: item.product.sale_price ?? item.product.price,
-        quantity: item.quantity,
-        selected_options: {
-          size: item.selectedSize || '',
-          color: item.selectedColor || '',
+      idempotencyKey.current ??= crypto.randomUUID();
+      const { data, error } = await supabase.functions.invoke('guest-checkout', {
+        body: {
+          idempotency_key: idempotencyKey.current,
+          customer: {
+            name: checkoutData.name,
+            email: checkoutData.email,
+            phone: checkoutData.phone,
+            shipping_address: `${checkoutData.address}, ${checkoutData.city} - ${checkoutData.pincode}`,
+          },
+          items: items.map((item) => ({
+            product_id: item.product.id,
+            quantity: item.quantity,
+            selected_options: {
+              size: item.selectedSize || '',
+              color: item.selectedColor || '',
+            },
+          })),
         },
-      }));
+      });
 
-      const result = await createOrderWithStockUpdate(orderData, orderItems);
-      if (!result.success) {
-        setCheckoutError(result.error || t.common.error);
-        return;
+      if (error) {
+        if (error.context instanceof Response) {
+          const responseBody = await error.context.clone().json().catch(() => null);
+          if (typeof responseBody?.error === 'string') {
+            throw new Error(responseBody.error);
+          }
+        }
+        throw new Error(error.message);
       }
 
+      if (!data || typeof data.order_number !== 'string' || typeof data.total_amount !== 'number') {
+        throw new Error('Checkout completed without a valid order confirmation. Please contact the studio before retrying.');
+      }
+
+      const confirmedTotal = data.total_amount;
       const message = [
-        `New Order ${nextOrderNumber}`,
+        `New Order ${data.order_number}`,
         '',
         `Customer: ${checkoutData.name}`,
         `Phone: ${checkoutData.phone}`,
-        `Total: ${currencyFormatter.format(finalTotal)}`,
+        `Total: ${currencyFormatter.format(confirmedTotal)}`,
         '',
         'Items:',
         ...items.map((item) => `- ${item.product.name} x${item.quantity}`),
       ].join('\n');
 
-      setOrderNumber(nextOrderNumber);
+      setOrderNumber(data.order_number);
       setWhatsAppUrl(createWhatsAppLink(message));
       setOrderPlaced(true);
+      idempotencyKey.current = null;
       clearCart();
     } catch (error) {
       console.error('Error placing order:', error);
@@ -233,7 +227,7 @@ export default function Cart() {
               subtotal={totalPrice}
               shippingFee={shippingFee}
               total={finalTotal}
-              freeShippingMinimum={FREE_SHIPPING_MINIMUM}
+              freeShippingMinimum={freeShippingMinimum}
               locale={locale}
             />
           </section>
@@ -307,7 +301,7 @@ export default function Cart() {
               subtotal={totalPrice}
               shippingFee={shippingFee}
               total={finalTotal}
-              freeShippingMinimum={FREE_SHIPPING_MINIMUM}
+              freeShippingMinimum={freeShippingMinimum}
               locale={locale}
               onCheckout={() => setShowCheckout(true)}
             />

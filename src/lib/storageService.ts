@@ -1,19 +1,6 @@
 import { supabase } from './supabase';
 
-const PREFERRED_BUCKET = 'website-content';
-const FALLBACK_BUCKET = 'product-images';
-
-/**
- * Convert file to base64 data URL
- */
-export function fileToBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.readAsDataURL(file);
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = error => reject(error);
-  });
-}
+export type PublicImageBucket = 'website-content' | 'product-images' | 'gallery-images';
 
 /**
  * Try to upload to a specific bucket
@@ -56,7 +43,8 @@ async function tryUploadToBucket(
 export async function uploadImage(
   file: File,
   folder: string,
-  fileName?: string
+  bucketName: PublicImageBucket = 'website-content',
+  fileName?: string,
 ): Promise<{ success: boolean; url?: string; path?: string; error?: string; method?: string }> {
   try {
     // Validate file type
@@ -78,75 +66,26 @@ export async function uploadImage(
     const finalFileName = fileName || `${timestamp}-${randomString}.${extension}`;
     const filePath = `${folder}/${finalFileName}`;
 
-    // Try preferred bucket first
-    console.log(`📤 Trying upload to ${PREFERRED_BUCKET}...`);
-    const result1 = await tryUploadToBucket(PREFERRED_BUCKET, filePath, file);
-    
-    if (result1.success) {
-      console.log(`✅ Uploaded to ${PREFERRED_BUCKET}`);
-      return { ...result1, path: filePath, method: 'storage' };
-    }
-
-    // If preferred bucket fails, try fallback bucket
-    console.log(`⚠️ ${PREFERRED_BUCKET} failed, trying ${FALLBACK_BUCKET}...`);
-    const result2 = await tryUploadToBucket(FALLBACK_BUCKET, filePath, file);
-    
-    if (result2.success) {
-      console.log(`✅ Uploaded to ${FALLBACK_BUCKET}`);
-      return { ...result2, path: filePath, method: 'storage' };
-    }
-
-    // If both buckets fail, convert to base64
-    console.log(`⚠️ Both buckets failed, converting to base64...`);
-    const base64 = await fileToBase64(file);
-    console.log(`✅ Converted to base64 (${base64.length} chars)`);
-    
-    return {
-      success: true,
-      url: base64,
-      method: 'base64',
-    };
+    const result = await tryUploadToBucket(bucketName, filePath, file);
+    if (!result.success) return result;
+    return { ...result, path: filePath, method: 'storage' };
   } catch (error: any) {
     console.error('❌ Error uploading image:', error);
-    
-    // Last resort: try base64 conversion
-    try {
-      const base64 = await fileToBase64(file);
-      return {
-        success: true,
-        url: base64,
-        method: 'base64',
-      };
-    } catch (base64Error: any) {
-      return { success: false, error: base64Error.message || 'Upload failed' };
-    }
+    return { success: false, error: error.message || 'Upload failed' };
   }
 }
 
 /**
  * Delete image from Supabase Storage
  */
-export async function deleteImage(path: string): Promise<{ success: boolean; error?: string }> {
+export async function deleteImage(
+  path: string,
+  bucketName: PublicImageBucket = 'website-content',
+): Promise<{ success: boolean; error?: string }> {
   try {
-    // Try preferred bucket first
-    const { error: error1 } = await supabase.storage
-      .from(PREFERRED_BUCKET)
-      .remove([path]);
-
-    if (!error1) {
-      return { success: true };
-    }
-
-    // Try fallback bucket
-    const { error: error2 } = await supabase.storage
-      .from(FALLBACK_BUCKET)
-      .remove([path]);
-
-    if (!error2) {
-      return { success: true };
-    }
-
-    return { success: false, error: error2?.message || 'Delete failed' };
+    const { error } = await supabase.storage.from(bucketName).remove([path]);
+    if (error) return { success: false, error: error.message };
+    return { success: true };
   } catch (error: any) {
     console.error('Error deleting image:', error);
     return { success: false, error: error.message || 'Delete failed' };
@@ -159,16 +98,16 @@ export async function deleteImage(path: string): Promise<{ success: boolean; err
 export async function replaceImage(
   oldPath: string,
   newFile: File,
-  folder: string
+  folder: string,
+  bucketName: PublicImageBucket = 'website-content',
 ): Promise<{ success: boolean; url?: string; path?: string; error?: string }> {
   try {
-    // Delete old image
     if (oldPath) {
-      await deleteImage(oldPath);
+      const result = await deleteImage(oldPath, bucketName);
+      if (!result.success) return result;
     }
 
-    // Upload new image
-    return await uploadImage(newFile, folder);
+    return await uploadImage(newFile, folder, bucketName);
   } catch (error: any) {
     console.error('Error replacing image:', error);
     return { success: false, error: error.message || 'Replace failed' };
@@ -180,12 +119,13 @@ export async function replaceImage(
  */
 export async function uploadMultipleImages(
   files: File[],
-  folder: string
+  folder: string,
+  bucketName: PublicImageBucket = 'website-content',
 ): Promise<Array<{ success: boolean; url?: string; path?: string; error?: string }>> {
   const results = [];
   
   for (const file of files) {
-    const result = await uploadImage(file, folder);
+    const result = await uploadImage(file, folder, bucketName);
     results.push(result);
   }
 
