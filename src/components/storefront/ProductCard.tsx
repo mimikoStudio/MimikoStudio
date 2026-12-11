@@ -65,9 +65,13 @@ export default function ProductCard({ product, showWhatsApp = false }: ProductCa
         </Link>
 
         <div className="product-card__badges">
-          {product.is_new_arrival && <span className="product-card__badge">{t.product.newArrival}</span>}
-          {product.is_featured && <span className="product-card__badge product-card__badge--studio">{t.product.studioPick}</span>}
-          {isOnSale && <span className="product-card__badge product-card__badge--sale">{t.product.sale}</span>}
+          {isOnSale ? (
+            <span className="product-card__badge product-card__badge--sale">{t.product.sale}</span>
+          ) : product.is_featured ? (
+            <span className="product-card__badge product-card__badge--studio">{t.product.studioPick}</span>
+          ) : product.is_new_arrival ? (
+            <span className="product-card__badge">{t.product.newArrival}</span>
+          ) : null}
         </div>
 
         <button
