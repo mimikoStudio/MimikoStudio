@@ -591,7 +591,7 @@ export async function getDashboardInsights(): Promise<DashboardInsights> {
       .limit(1);
 
     const topProduct = topProducts && topProducts.length > 0 ? {
-      name: topProducts[0].products?.name || 'Unknown',
+      name: topProducts[0].products?.[0]?.name || 'Unknown',
       revenue: (topProducts[0].quantity || 0) * (topProducts[0].unit_price || 0),
     } : null;
 

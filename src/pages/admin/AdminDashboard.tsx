@@ -24,7 +24,6 @@ import DynamicContentManager from '../../components/admin/DynamicContentManager'
 import FestivalThemeManager from '../../components/admin/FestivalThemeManager';
 import ThemeManager from '../../components/admin/ThemeManager';
 import InvoiceManager from '../../components/admin/InvoiceManager';
-import AutoSetup from '../../components/admin/AutoSetup';
 
 type Tab = 'overview' | 'products' | 'categories' | 'inquiries' | 'appointments' | 'orders' | 'invoices' | 'reports' | 'hero-banners' | 'gallery' | 'collections' | 'dynamic-content' | 'theme' | 'festival-themes' | 'whatsapp' | 'settings';
 
@@ -46,11 +45,21 @@ export default function AdminDashboard() {
       }
 
       try {
-        const { data, error } = await supabase.auth.getSession();
+        const { data, error } = await supabase.auth.getUser();
         if (error) throw error;
-        if (!data.session) {
+        if (!data.user) {
           navigate('/admin/login');
           return;
+        }
+
+        const { data: profile, error: profileError } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('id', data.user.id)
+          .maybeSingle();
+        if (profileError) throw profileError;
+        if (profile?.role !== 'admin') {
+          setAuthError('This account does not have admin access.');
         }
       } catch (error) {
         console.error('Unable to verify admin session:', error);
@@ -173,11 +182,15 @@ export default function AdminDashboard() {
             <h2>{tabs.find(tab => tab.id === activeTab)?.label}</h2>
           </div>
         </header>
-        {authError && <p className="admin-alert" role="alert">{authError}</p>}
+        {authError && (
+          <div className="admin-alert" role="alert">
+            <p>{authError}</p>
+            <button type="button" onClick={handleLogout}>Sign out</button>
+          </div>
+        )}
         {logoutError && <p className="admin-alert" role="alert">{logoutError}</p>}
         {!authError && (
           <>
-            <AutoSetup />
             {activeTab === 'overview' && <PremiumDashboard />}
             {activeTab === 'products' && <ProductsManager />}
             {activeTab === 'categories' && <CategoriesManager />}

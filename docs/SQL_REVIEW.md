@@ -4,6 +4,8 @@
 
 This is a static review of SQL checked into the repository. No SQL was executed and no database was modified.
 
+The browser-based database setup wizards, automatic SQL helpers, and repository Edge Functions that performed setup with a service-role key have been removed. The setup route is informational only, and the admin dashboard now checks `profiles.role = 'admin'` before showing its controls. These frontend checks do not replace database RLS; the reviewed migration must still enforce authorization. Removing function source does not remove a function already deployed to Supabase; verify and disable any deployed `auto-setup` or `setup-database` function in each project.
+
 The configured browser REST schema request returned `401 Invalid API key`. The anonymous Storage metadata request returned zero visible buckets, which does not prove that the project has no buckets. The workspace has no Supabase CLI, `psql`, `pg_dump`, or configured database connection variables. Therefore the live schema, policies, Storage buckets, and migration history remain unknown; a backup and non-production role tests cannot be performed yet.
 
 **Do not apply any migration or standalone SQL until read-only live inspection and a backup are possible, the migration is tested on non-production, and the user explicitly approves the exact migration.** Never use a service-role key in the browser.
