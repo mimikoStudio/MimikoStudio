@@ -102,7 +102,7 @@ export default function Navbar() {
           >
             {isSearchOpen ? <X size={18} aria-hidden="true" /> : <Search size={18} aria-hidden="true" />}
           </button>
-          <Link to="/admin/login" className="nav-icon-button nav-account-link" aria-label={t.nav.account}>
+          <Link to="/account" className="nav-icon-button nav-account-link" aria-label={t.nav.account}>
             <User size={18} aria-hidden="true" />
           </Link>
           <Link to="/cart" className="nav-icon-button nav-cart-link" aria-label={`${t.cart.title}${totalItems > 0 ? `, ${totalItems} items` : ''}`}>
@@ -157,7 +157,7 @@ export default function Navbar() {
           ))}
           <div className="nav-mobile-panel__footer">
             <LanguageSwitcher />
-            <Link to="/admin/login">{t.nav.account}</Link>
+            <Link to="/account">{t.nav.account}</Link>
           </div>
         </div>
       )}

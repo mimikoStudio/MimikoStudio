@@ -25,25 +25,26 @@ export default function AdminLogin() {
       if (data.user) {
         navigate('/admin');
       }
-    } catch (err: any) {
-      setError(err.message || 'Login failed. Please check your credentials.');
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Login failed. Please check your credentials.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-ivory flex items-center justify-center px-4">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
+    <div className="admin-auth-shell">
+      <div className="admin-auth-wrap">
+        <div className="admin-auth-brand">
           <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-champagne/10 flex items-center justify-center">
             <span className="text-2xl">🎨</span>
           </div>
-          <h1 className="font-heading text-2xl font-semibold text-espresso">Admin Dashboard</h1>
-          <p className="text-sm text-espresso/50 mt-2">Mimiko Studio | Fabric Art</p>
+          <p className="admin-auth-brand__eyebrow">Mimiko Studio · Private workspace</p>
+          <h1 className="font-heading text-3xl font-semibold text-espresso">Studio administration</h1>
+          <p className="text-sm text-espresso/55 mt-2">Sign in with an authorized studio account.</p>
         </div>
 
-        <form onSubmit={handleLogin} className="bg-pearl border border-beige/20 rounded-sm p-8">
+        <form onSubmit={handleLogin} className="admin-auth-card">
           {error && (
             <div className="mb-6 p-3 bg-red-50 border border-red-200 rounded-sm text-sm text-red-700">
               {error}
@@ -90,6 +91,8 @@ export default function AdminLogin() {
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-espresso/40 hover:text-champagne"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
               >
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
@@ -105,8 +108,8 @@ export default function AdminLogin() {
           </button>
         </form>
 
-        <p className="text-center text-xs text-espresso/40 mt-6">
-          Authorized personnel only. All access is monitored.
+        <p className="admin-auth-footer">
+          Admin privileges are assigned separately; customer sign-up cannot grant admin access.
         </p>
       </div>
     </div>

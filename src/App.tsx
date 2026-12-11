@@ -21,6 +21,7 @@ import InvoiceView from './pages/admin/InvoiceView';
 import SetupGuide from './pages/SetupGuide';
 import DatabaseSetup from './pages/DatabaseSetup';
 import SignatureCollections from './pages/SignatureCollections';
+import AccountAuth from './pages/AccountAuth';
 
 function App() {
   return (
@@ -30,6 +31,7 @@ function App() {
           <CartProvider>
             <div className="min-h-screen flex flex-col bg-ivory">
               <Routes>
+              <Route path="/account" element={<AccountAuth />} />
               <Route path="/admin/login" element={<AdminLogin />} />
               <Route path="/admin/setup" element={<DatabaseSetup />} />
               <Route path="/admin/invoice/:invoiceId" element={<InvoiceView />} />

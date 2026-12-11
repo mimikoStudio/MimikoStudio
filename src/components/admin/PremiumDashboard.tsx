@@ -1,455 +1,343 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import type { LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { 
-  Package, ShoppingBag, Users, TrendingUp, AlertTriangle, 
-  Clock, Eye, ArrowUpRight, ArrowDownRight, Activity,
-  DollarSign, Star, Zap, Calendar
+import {
+  Activity, AlertTriangle, ArrowRight, CalendarDays, Clock3, MessageCircle,
+  Package, ShoppingBag, Sparkles, TrendingUp,
 } from 'lucide-react';
 import { useDashboardStats, useProducts, useInquiries, useAppointments } from '../../hooks/useData';
 import { supabase } from '../../lib/supabase';
-import { useI18n } from '../../i18n/I18nContext';
 
 interface RecentActivity {
   id: string;
-  type: 'order' | 'inquiry' | 'appointment' | 'product';
+  type: 'order' | 'inquiry' | 'appointment';
   title: string;
   description: string;
   timestamp: string;
   status?: string;
 }
 
+interface LowStockProduct {
+  id: string;
+  name: string;
+  stock_quantity: number;
+  categories?: { name?: string } | null;
+}
+
+interface MetricCard {
+  title: string;
+  value: number;
+  detail: string;
+  icon: LucideIcon;
+  href: string;
+  tone: 'mint' | 'blue' | 'gold' | 'rose';
+}
+
+function formatCurrency(value: number) {
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0,
+  }).format(value);
+}
+
+function formatActivityDate(value: string) {
+  return new Date(value).toLocaleString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 export default function PremiumDashboard() {
-  const { t } = useI18n();
   const { stats, loading: statsLoading } = useDashboardStats();
   const { products, loading: productsLoading } = useProducts({ showAll: true, limit: 5 });
   const { inquiries } = useInquiries();
   const { appointments } = useAppointments();
-  
   const [recentActivity, setRecentActivity] = useState<RecentActivity[]>([]);
-  const [lowStockProducts, setLowStockProducts] = useState<any[]>([]);
+  const [lowStockProducts, setLowStockProducts] = useState<LowStockProduct[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
-    loadDashboardData();
-  }, []);
+    let active = true;
 
-  const loadDashboardData = async () => {
-    setLoading(true);
-    try {
-      // Load recent activity
-      await loadRecentActivity();
-      
-      // Load low stock products
-      await loadLowStockProducts();
-    } catch (error) {
-      console.error('Error loading dashboard data:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+    const loadDashboardData = async () => {
+      setLoading(true);
+      setLoadError('');
 
-  const loadRecentActivity = async () => {
-    const activity: RecentActivity[] = [];
+      try {
+        const [ordersResult, stockResult] = await Promise.all([
+          supabase
+            .from('orders')
+            .select('id, order_number, total_amount, customer_name, created_at, order_status')
+            .order('created_at', { ascending: false })
+            .limit(4),
+          supabase
+            .from('products')
+            .select('id, name, stock_quantity, categories(name)')
+            .eq('is_published', true)
+            .lte('stock_quantity', 5)
+            .order('stock_quantity', { ascending: true })
+            .limit(5),
+        ]);
 
-    // Recent orders
-    const { data: recentOrders } = await supabase
-      .from('orders')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(3);
+        if (ordersResult.error) throw ordersResult.error;
+        if (stockResult.error) throw stockResult.error;
 
-    if (recentOrders) {
-      recentOrders.forEach((order: any) => {
-        activity.push({
+        const orderActivity: RecentActivity[] = (ordersResult.data ?? []).map(order => ({
           id: order.id,
           type: 'order',
-          title: `New Order #${order.order_number}`,
-          description: `₹${order.total_amount} from ${order.customer_name}`,
+          title: `Order #${order.order_number}`,
+          description: `${formatCurrency(Number(order.total_amount))} · ${order.customer_name}`,
           timestamp: order.created_at,
           status: order.order_status,
-        });
-      });
-    }
+        }));
+        const inquiryActivity: RecentActivity[] = inquiries.slice(0, 3).map(inquiry => ({
+          id: `inquiry-${inquiry.id}`,
+          type: 'inquiry',
+          title: `Inquiry from ${inquiry.customer_name}`,
+          description: inquiry.product_type || 'Custom request',
+          timestamp: inquiry.created_at,
+          status: inquiry.status,
+        }));
+        const appointmentActivity: RecentActivity[] = appointments.slice(0, 3).map(appointment => ({
+          id: `appointment-${appointment.id}`,
+          type: 'appointment',
+          title: `Appointment with ${appointment.customer_name}`,
+          description: `${appointment.appointment_date} · ${appointment.start_time}`,
+          timestamp: appointment.created_at,
+          status: appointment.status,
+        }));
 
-    // Recent inquiries
-    inquiries.slice(0, 2).forEach(inquiry => {
-      activity.push({
-        id: inquiry.id,
-        type: 'inquiry',
-        title: `New Inquiry from ${inquiry.customer_name}`,
-        description: inquiry.product_type || 'Custom request',
-        timestamp: inquiry.created_at,
-        status: inquiry.status,
-      });
-    });
+        if (!active) return;
+        setRecentActivity(
+          [...orderActivity, ...inquiryActivity, ...appointmentActivity]
+            .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+            .slice(0, 6),
+        );
+        setLowStockProducts((stockResult.data ?? []) as LowStockProduct[]);
+      } catch (error) {
+        console.error('Unable to load admin dashboard details:', error);
+        if (active) {
+          setLoadError(error instanceof Error ? error.message : 'Dashboard details could not be loaded.');
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
 
-    // Recent appointments
-    appointments.slice(0, 2).forEach(apt => {
-      activity.push({
-        id: apt.id,
-        type: 'appointment',
-        title: `Appointment with ${apt.customer_name}`,
-        description: `${apt.appointment_date} at ${apt.start_time}`,
-        timestamp: apt.created_at,
-        status: apt.status,
-      });
-    });
+    void loadDashboardData();
+    return () => {
+      active = false;
+    };
+  }, [appointments, inquiries]);
 
-    // Sort by timestamp and take top 5
-    activity.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-    setRecentActivity(activity.slice(0, 5));
-  };
-
-  const loadLowStockProducts = async () => {
-    const { data } = await supabase
-      .from('products')
-      .select('*, categories(name)')
-      .eq('is_published', true)
-      .lte('stock_quantity', 5)
-      .gt('stock_quantity', 0)
-      .order('stock_quantity', { ascending: true })
-      .limit(5);
-
-    if (data) {
-      setLowStockProducts(data);
-    }
-  };
+  const metricCards: MetricCard[] = [
+    {
+      title: 'Products',
+      value: stats.totalProducts,
+      detail: `${stats.activeProducts} published`,
+      icon: Package,
+      href: '/admin/products',
+      tone: 'mint',
+    },
+    {
+      title: 'Orders',
+      value: stats.totalOrders,
+      detail: 'Orders in your studio',
+      icon: ShoppingBag,
+      href: '/admin/orders',
+      tone: 'blue',
+    },
+    {
+      title: 'Open inquiries',
+      value: stats.pendingInquiries,
+      detail: `${stats.totalInquiries} total inquiries`,
+      icon: MessageCircle,
+      href: '/admin/inquiries',
+      tone: 'gold',
+    },
+    {
+      title: 'Appointment requests',
+      value: stats.newAppointments,
+      detail: `${stats.confirmedAppointments} confirmed`,
+      icon: CalendarDays,
+      href: '/admin/appointments',
+      tone: 'rose',
+    },
+  ];
 
   if (loading || statsLoading) {
     return (
-      <div className="flex justify-center items-center py-20">
+      <div className="admin-overview__loading" role="status" aria-label="Loading dashboard">
         <div className="spinner-luxury" />
+        <span>Gathering your studio overview…</span>
       </div>
     );
   }
 
-  const metricCards = [
-    {
-      title: 'Total Products',
-      value: stats.totalProducts,
-      icon: Package,
-      color: 'bg-blue-50 text-blue-600',
-      trend: '+12%',
-      trendUp: true,
-      link: '/admin/products',
-    },
-    {
-      title: 'Active Orders',
-      value: stats.totalOrders,
-      icon: ShoppingBag,
-      color: 'bg-green-50 text-green-600',
-      trend: '+8%',
-      trendUp: true,
-      link: '/admin/orders',
-    },
-    {
-      title: 'Pending Inquiries',
-      value: stats.pendingInquiries,
-      icon: Users,
-      color: 'bg-purple-50 text-purple-600',
-      trend: '+15%',
-      trendUp: true,
-      link: '/admin/inquiries',
-    },
-    {
-      title: 'Appointments',
-      value: stats.newAppointments,
-      icon: Calendar,
-      color: 'bg-orange-50 text-orange-600',
-      trend: '+5%',
-      trendUp: true,
-      link: '/admin/appointments',
-    },
-  ];
-
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-heading font-semibold text-chocolate">
-            Dashboard Overview
-          </h1>
-          <p className="text-coffee/60 mt-1">
-            Welcome back! Here's what's happening with your store today.
-          </p>
+    <div className="admin-overview">
+      <section className="admin-overview__hero">
+        <div className="admin-overview__hero-copy">
+          <span className="admin-overview__eyebrow"><Sparkles size={14} aria-hidden="true" /> Your studio at a glance</span>
+          <h1>Make room for the good work.</h1>
+          <p>Products, orders and customer conversations—together in one calm workspace.</p>
         </div>
-        <div className="flex gap-3">
-          <Link to="/admin/reports" className="btn-outline flex items-center gap-2">
-            <TrendingUp size={16} />
-            View Reports
-          </Link>
+        <Link to="/admin/reports" className="admin-overview__hero-action">
+          <TrendingUp size={17} aria-hidden="true" />
+          <span>View reports</span>
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+        <div className="admin-overview__hero-art" aria-hidden="true">
+          <span className="admin-overview__hero-orbit admin-overview__hero-orbit--one" />
+          <span className="admin-overview__hero-orbit admin-overview__hero-orbit--two" />
+          <span className="admin-overview__hero-sparkle">✳</span>
         </div>
-      </div>
+      </section>
 
-      {/* Metric Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {metricCards.map((card, idx) => (
-          <Link
-            key={idx}
-            to={card.link}
-            className="curved-card bg-white p-6 shadow-curved hover:shadow-luxury transition-all duration-300 hover:-translate-y-1 group"
-          >
-            <div className="flex items-start justify-between mb-4">
-              <div className={`p-3 rounded-lg ${card.color}`}>
-                <card.icon size={24} />
-              </div>
-              <div className={`flex items-center gap-1 text-sm font-medium ${
-                card.trendUp ? 'text-green-600' : 'text-red-600'
-              }`}>
-                {card.trendUp ? <ArrowUpRight size={16} /> : <ArrowDownRight size={16} />}
-                {card.trend}
-              </div>
-            </div>
-            <div>
-              <p className="text-3xl font-bold text-chocolate mb-1">
-                {card.value}
-              </p>
-              <p className="text-sm text-coffee/60">{card.title}</p>
-            </div>
-            <div className="mt-4 flex items-center text-gold text-sm font-medium opacity-0 group-hover:opacity-100 transition-opacity">
-              View Details <ArrowUpRight size={14} className="ml-1" />
-            </div>
+      {loadError && (
+        <div className="admin-overview__error" role="alert">
+          <AlertTriangle size={17} aria-hidden="true" />
+          <span>Some dashboard details could not be loaded: {loadError}</span>
+        </div>
+      )}
+
+      <section className="admin-metrics" aria-label="Store metrics">
+        {metricCards.map(card => (
+          <Link to={card.href} key={card.title} className={`admin-metric-card admin-metric-card--${card.tone}`}>
+            <span className="admin-metric-card__icon"><card.icon size={19} aria-hidden="true" /></span>
+            <span className="admin-metric-card__body">
+              <span className="admin-metric-card__label">{card.title}</span>
+              <strong>{card.value.toLocaleString('en-IN')}</strong>
+              <small>{card.detail}</small>
+            </span>
+            <ArrowRight className="admin-metric-card__arrow" size={17} aria-hidden="true" />
           </Link>
         ))}
-      </div>
+      </section>
 
-      {/* Main Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Recent Activity */}
-        <div className="lg:col-span-2 curved-card bg-white p-6 shadow-curved">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-heading font-semibold text-chocolate flex items-center gap-2">
-              <Activity size={20} className="text-gold" />
-              Recent Activity
-            </h2>
-            <Link to="/admin/orders" className="text-sm text-gold hover:text-chocolate transition-colors">
-              View All
-            </Link>
+      <section className="admin-overview__grid">
+        <div className="admin-panel admin-panel--activity">
+          <div className="admin-panel__heading">
+            <div>
+              <span className="admin-overview__eyebrow">The latest</span>
+              <h2>Recent activity</h2>
+            </div>
+            <span className="admin-panel__heading-icon"><Activity size={18} aria-hidden="true" /></span>
           </div>
 
           {recentActivity.length === 0 ? (
-            <div className="text-center py-12">
-              <Clock size={48} className="mx-auto text-beige mb-3" />
-              <p className="text-coffee/60">No recent activity</p>
+            <div className="admin-empty-state">
+              <span><Clock3 size={22} aria-hidden="true" /></span>
+              <strong>Your studio is ready</strong>
+              <p>New orders, inquiries and appointments will appear here.</p>
             </div>
           ) : (
-            <div className="space-y-4">
-              {recentActivity.map((activity) => (
-                <div
-                  key={activity.id}
-                  className="flex items-start gap-4 p-4 rounded-lg bg-ivory/50 hover:bg-cream/30 transition-colors"
-                >
-                  <div className={`p-2 rounded-lg ${
-                    activity.type === 'order' ? 'bg-green-100 text-green-600' :
-                    activity.type === 'inquiry' ? 'bg-purple-100 text-purple-600' :
-                    activity.type === 'appointment' ? 'bg-orange-100 text-orange-600' :
-                    'bg-blue-100 text-blue-600'
-                  }`}>
-                    {activity.type === 'order' && <ShoppingBag size={20} />}
-                    {activity.type === 'inquiry' && <Users size={20} />}
-                    {activity.type === 'appointment' && <Calendar size={20} />}
-                    {activity.type === 'product' && <Package size={20} />}
+            <div className="admin-activity-list">
+              {recentActivity.map(activity => (
+                <article className="admin-activity-item" key={activity.id}>
+                  <span className={`admin-activity-item__marker admin-activity-item__marker--${activity.type}`}>
+                    {activity.type === 'order' && <ShoppingBag size={16} aria-hidden="true" />}
+                    {activity.type === 'inquiry' && <MessageCircle size={16} aria-hidden="true" />}
+                    {activity.type === 'appointment' && <CalendarDays size={16} aria-hidden="true" />}
+                  </span>
+                  <div className="admin-activity-item__copy">
+                    <strong>{activity.title}</strong>
+                    <span>{activity.description}</span>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-chocolate truncate">
-                      {activity.title}
-                    </p>
-                    <p className="text-sm text-coffee/60 truncate">
-                      {activity.description}
-                    </p>
-                    <p className="text-xs text-coffee/40 mt-1">
-                      {new Date(activity.timestamp).toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </p>
+                  <div className="admin-activity-item__meta">
+                    {activity.status && <span className="admin-status-chip">{activity.status.replace(/_/g, ' ')}</span>}
+                    <time dateTime={activity.timestamp}>{formatActivityDate(activity.timestamp)}</time>
                   </div>
-                  {activity.status && (
-                    <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                      activity.status === 'completed' || activity.status === 'delivered' ? 'bg-green-100 text-green-700' :
-                      activity.status === 'pending' ? 'bg-yellow-100 text-yellow-700' :
-                      activity.status === 'cancelled' ? 'bg-red-100 text-red-700' :
-                      'bg-blue-100 text-blue-700'
-                    }`}>
-                      {activity.status}
-                    </span>
-                  )}
-                </div>
+                </article>
               ))}
             </div>
           )}
         </div>
 
-        {/* Low Stock Alert */}
-        <div className="curved-card bg-white p-6 shadow-curved">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-heading font-semibold text-chocolate flex items-center gap-2">
-              <AlertTriangle size={20} className="text-orange-500" />
-              Low Stock Alert
-            </h2>
-            <Link to="/admin/products" className="text-sm text-gold hover:text-chocolate transition-colors">
-              View All
-            </Link>
+        <div className="admin-panel admin-panel--stock">
+          <div className="admin-panel__heading">
+            <div>
+              <span className="admin-overview__eyebrow">Inventory</span>
+              <h2>Stock watch</h2>
+            </div>
+            <span className="admin-panel__heading-icon admin-panel__heading-icon--warning">
+              <AlertTriangle size={18} aria-hidden="true" />
+            </span>
           </div>
-
           {lowStockProducts.length === 0 ? (
-            <div className="text-center py-12">
-              <Package size={48} className="mx-auto text-beige mb-3" />
-              <p className="text-coffee/60">All products are well stocked!</p>
+            <div className="admin-empty-state admin-empty-state--compact">
+              <span><Package size={22} aria-hidden="true" /></span>
+              <strong>Stock looks healthy</strong>
+              <p>No published items are at five units or below.</p>
             </div>
           ) : (
-            <div className="space-y-3">
-              {lowStockProducts.map((product) => (
-                <div
-                  key={product.id}
-                  className="flex items-center gap-3 p-3 rounded-lg bg-orange-50 hover:bg-orange-100 transition-colors"
-                >
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-chocolate truncate text-sm">
-                      {product.name}
-                    </p>
-                    <p className="text-xs text-coffee/60 truncate">
-                      {product.categories?.name || 'Uncategorized'}
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-lg font-bold text-orange-600">
-                      {product.stock_quantity}
-                    </p>
-                    <p className="text-xs text-coffee/60">left</p>
-                  </div>
-                </div>
+            <div className="admin-stock-list">
+              {lowStockProducts.map(product => (
+                <Link to="/admin/products" className="admin-stock-item" key={product.id}>
+                  <span className="admin-stock-item__image"><Package size={18} aria-hidden="true" /></span>
+                  <span className="admin-stock-item__copy">
+                    <strong>{product.name}</strong>
+                    <small>{product.categories?.name || 'Uncategorized'}</small>
+                  </span>
+                  <span className={`admin-stock-item__count${product.stock_quantity === 0 ? ' is-empty' : ''}`}>
+                    {product.stock_quantity === 0 ? 'Out' : product.stock_quantity}
+                  </span>
+                </Link>
               ))}
             </div>
           )}
+          <Link to="/admin/products" className="admin-panel__footer-link">
+            Manage inventory <ArrowRight size={15} aria-hidden="true" />
+          </Link>
         </div>
-      </div>
+      </section>
 
-      {/* Quick Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Revenue Stats */}
-        <div className="curved-card bg-gradient-to-br from-gold/10 to-champagne/5 p-6 shadow-curved">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 rounded-lg bg-gold/20">
-              <DollarSign size={24} className="text-gold" />
-            </div>
-            <div>
-              <p className="text-sm text-coffee/60">Total Revenue</p>
-              <p className="text-2xl font-bold text-chocolate">
-                ₹{(stats.totalOrders * 1500).toLocaleString('en-IN')}
-              </p>
-            </div>
+      <section className="admin-panel admin-products-panel">
+        <div className="admin-panel__heading">
+          <div>
+            <span className="admin-overview__eyebrow">Recently added</span>
+            <h2>Products in your collection</h2>
           </div>
-          <div className="flex items-center text-sm text-green-600">
-            <ArrowUpRight size={16} className="mr-1" />
-            <span>+18.4% from last month</span>
-          </div>
-        </div>
-
-        {/* Customer Stats */}
-        <div className="curved-card bg-gradient-to-br from-purple-50 to-pink-50 p-6 shadow-curved">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 rounded-lg bg-purple-100">
-              <Users size={24} className="text-purple-600" />
-            </div>
-            <div>
-              <p className="text-sm text-coffee/60">Total Customers</p>
-              <p className="text-2xl font-bold text-chocolate">
-                {stats.totalOrders}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center text-sm text-green-600">
-            <ArrowUpRight size={16} className="mr-1" />
-            <span>+12 new this week</span>
-          </div>
-        </div>
-
-        {/* Product Stats */}
-        <div className="curved-card bg-gradient-to-br from-blue-50 to-cyan-50 p-6 shadow-curved">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-3 rounded-lg bg-blue-100">
-              <Star size={24} className="text-blue-600" />
-            </div>
-            <div>
-              <p className="text-sm text-coffee/60">Featured Products</p>
-              <p className="text-2xl font-bold text-chocolate">
-                {products.filter(p => p.is_featured).length}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center text-sm text-blue-600">
-            <Zap size={16} className="mr-1" />
-            <span>Top performing items</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Recent Products */}
-      <div className="curved-card bg-white p-6 shadow-curved">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl font-heading font-semibold text-chocolate flex items-center gap-2">
-            <Eye size={20} className="text-gold" />
-            Recent Products
-          </h2>
-          <Link to="/admin/products" className="text-sm text-gold hover:text-chocolate transition-colors">
-            View All Products
+          <Link to="/admin/products" className="admin-panel__text-link">
+            All products <ArrowRight size={15} aria-hidden="true" />
           </Link>
         </div>
 
         {productsLoading ? (
-          <div className="flex justify-center py-8">
-            <div className="spinner-luxury" />
-          </div>
+          <div className="admin-products-loading"><div className="spinner-luxury" /></div>
         ) : products.length === 0 ? (
-          <div className="text-center py-12">
-            <Package size={48} className="mx-auto text-beige mb-3" />
-            <p className="text-coffee/60">No products yet</p>
-            <Link to="/admin/products" className="btn-primary mt-4 inline-flex">
-              Add Your First Product
-            </Link>
+          <div className="admin-empty-state admin-empty-state--products">
+            <span><Package size={22} aria-hidden="true" /></span>
+            <strong>Your first piece starts here</strong>
+            <p>Add a product to begin building your online collection.</p>
+            <Link to="/admin/products" className="admin-overview__button">Open product manager</Link>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-            {products.map((product) => (
-              <Link
-                key={product.id}
-                to={`/product/${product.slug}`}
-                className="group curved-card bg-ivory/50 hover:bg-cream/50 p-4 transition-all duration-300"
-              >
-                <div className="aspect-square rounded-lg bg-gradient-to-br from-cream to-beige/20 mb-3 overflow-hidden flex items-center justify-center">
-                  {product.images && product.images.length > 0 ? (
-                    <img
-                      src={product.images[0].image_url}
-                      alt={product.name}
-                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                    />
+          <div className="admin-product-grid">
+            {products.map(product => (
+              <Link to="/admin/products" className="admin-product-card" key={product.id}>
+                <span className="admin-product-card__image">
+                  {product.images?.[0]?.image_url ? (
+                    <img src={product.images[0].image_url} alt="" loading="lazy" />
                   ) : (
-                    <Package size={48} className="text-beige" />
+                    <Package size={25} aria-hidden="true" />
                   )}
-                </div>
-                <h3 className="font-medium text-chocolate text-sm truncate mb-1">
-                  {product.name}
-                </h3>
-                <p className="text-lg font-bold text-gold">
-                  ₹{product.price.toLocaleString('en-IN')}
-                </p>
-                <div className="flex items-center justify-between mt-2">
-                  <span className="text-xs text-coffee/60">
-                    Stock: {product.stock_quantity}
-                  </span>
-                  {product.is_featured && (
-                    <Star size={14} className="text-gold fill-gold" />
-                  )}
-                </div>
+                  {product.is_featured && <span className="admin-product-card__badge">Featured</span>}
+                </span>
+                <span className="admin-product-card__details">
+                  <strong>{product.name}</strong>
+                  <small>{product.stock_quantity} in stock</small>
+                  <b>{formatCurrency(Number(product.price))}</b>
+                </span>
               </Link>
             ))}
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }
