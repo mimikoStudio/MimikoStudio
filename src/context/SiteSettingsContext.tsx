@@ -1,6 +1,8 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import { SiteSettings, defaultSiteSettings } from '../types/siteSettings';
+import { applyThemeToDocument, CLASSIC_IVORY_THEME, getPublishedSiteTheme } from '../lib/festivalThemeService';
+import type { ThemeConfig } from '../types/festivalTheme';
 
 interface SiteSettingsContextType {
   settings: SiteSettings;
@@ -15,9 +17,25 @@ const SiteSettingsContext = createContext<SiteSettingsContextType | undefined>(u
 export function SiteSettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<SiteSettings>(defaultSiteSettings);
   const [loading, setLoading] = useState(true);
+  const [publishedTheme, setPublishedTheme] = useState<ThemeConfig>(CLASSIC_IVORY_THEME);
 
   useEffect(() => {
     loadSettings();
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const refreshPublishedTheme = async () => {
+      const theme = await getPublishedSiteTheme();
+      if (active) setPublishedTheme(theme);
+    };
+
+    refreshPublishedTheme();
+    window.addEventListener('site-theme-changed', refreshPublishedTheme);
+    return () => {
+      active = false;
+      window.removeEventListener('site-theme-changed', refreshPublishedTheme);
+    };
   }, []);
 
   const loadSettings = async () => {
@@ -93,6 +111,7 @@ export function SiteSettingsProvider({ children }: { children: ReactNode }) {
       
       // Apply theme to document
       applyTheme(updatedSettings);
+      applyThemeToDocument(publishedTheme);
       
       // Invalidate browser cache for this session
       if ('caches' in window) {
@@ -129,6 +148,7 @@ export function SiteSettingsProvider({ children }: { children: ReactNode }) {
       await updateSettings(defaultSiteSettings);
       setSettings(defaultSiteSettings);
       applyTheme(defaultSiteSettings);
+      applyThemeToDocument(publishedTheme);
     } catch (error) {
       throw error;
     }
@@ -147,20 +167,23 @@ export function SiteSettingsProvider({ children }: { children: ReactNode }) {
     root.style.setProperty('--color-secondary', themeSettings.secondary_color);
     root.style.setProperty('--color-accent', themeSettings.accent_color);
     root.style.setProperty('--color-background', themeSettings.background_color);
+    root.style.setProperty('--color-page', themeSettings.background_color);
     root.style.setProperty('--color-card-bg', themeSettings.card_background_color);
+    root.style.setProperty('--color-surface', themeSettings.card_background_color);
     root.style.setProperty('--color-text', themeSettings.text_color);
     root.style.setProperty('--color-heading', themeSettings.heading_color);
     root.style.setProperty('--color-muted', themeSettings.muted_text_color);
     root.style.setProperty('--color-border', themeSettings.border_color);
     root.style.setProperty('--color-button', themeSettings.button_color);
     root.style.setProperty('--color-button-hover', themeSettings.button_hover_color);
+    root.style.setProperty('--color-button-text', themeSettings.background_color);
     root.style.setProperty('--color-header-bg', themeSettings.header_background_color);
     root.style.setProperty('--color-footer-bg', themeSettings.footer_background_color);
     
     // Apply fonts
-    root.style.setProperty('--font-heading', themeSettings.font_heading);
-    root.style.setProperty('--font-body', themeSettings.font_body);
-    root.style.setProperty('--font-button', themeSettings.font_button);
+    root.style.setProperty('--type-heading', themeSettings.font_heading);
+    root.style.setProperty('--type-body', themeSettings.font_body);
+    root.style.setProperty('--type-label', themeSettings.font_button);
     root.style.setProperty('--font-size-base', themeSettings.font_size_base);
     root.style.setProperty('--font-weight-heading', themeSettings.heading_weight);
     root.style.setProperty('--font-weight-body', themeSettings.body_weight);
@@ -190,8 +213,9 @@ export function SiteSettingsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!loading) {
       applyTheme(settings);
+      applyThemeToDocument(publishedTheme);
     }
-  }, [loading, settings]);
+  }, [loading, settings, publishedTheme]);
 
   return (
     <SiteSettingsContext.Provider

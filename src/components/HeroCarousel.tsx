@@ -2,12 +2,15 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
 import { getActiveHeroBanners, HeroBanner } from '../lib/contentService';
+import { useSiteSettings } from '../context/SiteSettingsContext';
 
 export default function HeroCarousel() {
+  const { settings } = useSiteSettings();
   const [banners, setBanners] = useState<HeroBanner[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const [reduceMotion, setReduceMotion] = useState(false);
 
   useEffect(() => {
     loadBanners();
@@ -21,7 +24,15 @@ export default function HeroCarousel() {
   };
 
   useEffect(() => {
-    if (banners.length <= 1) return;
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReduceMotion(preference.matches);
+    const updatePreference = (event: MediaQueryListEvent) => setReduceMotion(event.matches);
+    preference.addEventListener('change', updatePreference);
+    return () => preference.removeEventListener('change', updatePreference);
+  }, []);
+
+  useEffect(() => {
+    if (banners.length <= 1 || reduceMotion) return;
 
     const currentBanner = banners[currentIndex];
     if (!currentBanner) return;
@@ -31,7 +42,7 @@ export default function HeroCarousel() {
     }, currentBanner.duration);
 
     return () => clearTimeout(timer);
-  }, [currentIndex, banners]);
+  }, [currentIndex, banners, reduceMotion]);
 
   const goToNext = () => {
     if (banners.length <= 1) return;
@@ -73,79 +84,39 @@ export default function HeroCarousel() {
   // Fallback hero section when no banners are available
   if (banners.length === 0) {
     return (
-      <section className="relative min-h-screen flex items-center pt-20" style={{ backgroundColor: '#4B2818' }}>
-        <div className="absolute inset-0" style={{
-          background: 'linear-gradient(135deg, #4B2818 0%, #6B3E28 50%, #4B2818 100%)'
-        }}>
-          <div className="absolute inset-0 opacity-30" style={{
-            backgroundImage: `radial-gradient(circle at 20% 50%, rgba(213,170,100,0.3) 0%, transparent 50%),
-                             radial-gradient(circle at 80% 20%, rgba(242,160,180,0.15) 0%, transparent 40%),
-                             radial-gradient(circle at 60% 80%, rgba(213,170,100,0.2) 0%, transparent 40%)`
-          }} />
-        </div>
-
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-32 w-full">
-          <div className="max-w-3xl">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="h-px w-12" style={{ backgroundColor: '#D5AA64' }} />
-              <span style={{ color: '#D5AA64', fontSize: '0.75rem', letterSpacing: '0.3em', textTransform: 'uppercase' }}>
-                Handcrafted Fabric Art
-              </span>
+      <section className="hero-fallback relative flex items-center overflow-hidden">
+        <div className="hero-fallback__surface absolute inset-0" aria-hidden="true" />
+        <div className="relative z-10 mx-auto grid w-full max-w-7xl items-center gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:px-8 lg:py-24">
+          <div>
+            <div className="mb-6 flex items-center gap-3">
+              <span className="hero-fallback__rule" aria-hidden="true" />
+              <span className="text-xs font-label uppercase tracking-[var(--raw-letter-spacing-wide)] text-gold">Hand-painted, made by hand</span>
             </div>
-            
-            <h1 style={{ 
-              fontFamily: 'Cormorant Garamond, serif', 
-              fontSize: 'clamp(2.5rem, 5vw, 4.5rem)', 
-              fontWeight: 300, 
-              color: '#FFF5E9', 
-              lineHeight: 1.2, 
-              marginBottom: '1rem' 
-            }}>
-              Where Art Meets
+            <h1 className="max-w-3xl font-heading text-5xl font-medium leading-[0.98] text-chocolate sm:text-6xl lg:text-7xl">
+              {settings.hero_title || 'Where art meets everyday life.'}
             </h1>
-            <h1 style={{ 
-              fontFamily: 'Cormorant Garamond, serif', 
-              fontSize: 'clamp(2.5rem, 5vw, 4.5rem)', 
-              fontWeight: 300, 
-              fontStyle: 'italic', 
-              color: '#D5AA64', 
-              lineHeight: 1.2, 
-              marginBottom: '1.5rem' 
-            }}>
-              Elegance.
-            </h1>
-            
-            <p style={{ 
-              color: 'rgba(255,245,233,0.7)', 
-              fontSize: 'clamp(1rem, 2vw, 1.25rem)', 
-              fontWeight: 300, 
-              lineHeight: 1.6, 
-              maxWidth: '36rem', 
-              marginBottom: '1rem' 
-            }}>
-              Hand-Painted Creations, Made With Love.
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-coffee">
+              {settings.hero_subtitle || 'Hand-painted creations, made with love.'}{' '}
+              {settings.hero_description}
             </p>
-            <p style={{ 
-              color: 'rgba(255,245,233,0.5)', 
-              fontSize: '1rem', 
-              lineHeight: 1.6, 
-              maxWidth: '32rem', 
-              marginBottom: '3rem' 
-            }}>
-              Explore the beauty of personalized fabric art, thoughtfully designed to express your unique style.
-            </p>
-            
-            <div className="flex flex-col sm:flex-row gap-4">
-              <Link to="/collections" className="btn-primary group">
-                ✨ Explore Our Collection
-                <ArrowRight size={14} className="ml-2 group-hover:translate-x-1 transition-transform" />
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Link to={settings.hero_primary_button_link || '/collections'} className="btn-primary group">
+                {settings.hero_primary_button_text || 'Explore the collection'}
+                <ArrowRight size={16} className="ml-2 transition-transform group-hover:translate-x-1" aria-hidden="true" />
               </Link>
-              <Link to="/custom-creations" className="btn-secondary" style={{ 
-                borderColor: 'rgba(255,245,233,0.4)', 
-                color: '#FFF5E9' 
-              }}>
-                🎨 Create Your Own Design
+              <Link to={settings.hero_secondary_button_link || '/custom-creations'} className="btn-secondary">
+                {settings.hero_secondary_button_text || 'Create something personal'}
               </Link>
+            </div>
+            <p className="mt-6 text-sm text-coffee">{settings.site_tagline}</p>
+          </div>
+          <div className="hero-fallback__art" aria-hidden="true">
+            <div className="hero-fallback__fabric" />
+            <div className="hero-fallback__motif hero-fallback__motif--one" />
+            <div className="hero-fallback__motif hero-fallback__motif--two" />
+            <div className="hero-fallback__caption">
+              <span>Small batch</span>
+              <span>Made with intention</span>
             </div>
           </div>
         </div>
@@ -159,12 +130,12 @@ export default function HeroCarousel() {
   const getTransitionClass = () => {
     switch (currentBanner.transition_type) {
       case 'slide':
-        return 'transform transition-transform duration-500';
+        return 'transform hero-banner-content';
       case 'fade-slide':
-        return 'opacity-0 transform translate-x-4 transition-all duration-500';
+        return 'opacity-0 transform translate-x-4 hero-banner-content';
       case 'fade':
       default:
-        return 'opacity-0 transition-opacity duration-500';
+        return 'opacity-0 hero-banner-content';
     }
   };
 
@@ -200,12 +171,12 @@ export default function HeroCarousel() {
           <img
             src={currentBanner.desktop_image_url}
             alt={currentBanner.title}
-            className={`w-full h-full object-cover transition-all duration-1000 ${
+            className={`hero-banner__image w-full h-full object-cover ${
               isTransitioning ? 'scale-105 opacity-0' : 'scale-100 opacity-100'
             }`}
           />
         </picture>
-        <div className="absolute inset-0 bg-gradient-to-r from-chocolate/80 via-chocolate/50 to-transparent" />
+        <div className="hero-banner-overlay absolute inset-0" />
       </div>
 
       {/* Content */}
@@ -214,8 +185,8 @@ export default function HeroCarousel() {
           {/* Small Label */}
           {currentBanner.subtitle && (
             <div className="flex items-center gap-3 mb-6">
-              <div className="h-px w-12 bg-gold" />
-              <span className="text-gold text-xs font-label tracking-[0.3em] uppercase">
+              <div className="hero-fallback__rule" />
+              <span className="text-gold text-xs font-label tracking-[var(--raw-letter-spacing-wide)] uppercase">
                 {currentBanner.subtitle}
               </span>
             </div>
@@ -263,14 +234,14 @@ export default function HeroCarousel() {
         <>
           <button
             onClick={goToPrevious}
-            className="absolute left-4 top-1/2 -translate-y-1/2 z-20 w-12 h-12 bg-ivory/10 hover:bg-ivory/20 backdrop-blur-sm rounded-full flex items-center justify-center text-ivory transition-all"
+            className="hero-carousel__arrow absolute left-4 top-1/2 -translate-y-1/2 z-20"
             aria-label="Previous banner"
           >
             <ChevronLeft size={24} />
           </button>
           <button
             onClick={goToNext}
-            className="absolute right-4 top-1/2 -translate-y-1/2 z-20 w-12 h-12 bg-ivory/10 hover:bg-ivory/20 backdrop-blur-sm rounded-full flex items-center justify-center text-ivory transition-all"
+            className="hero-carousel__arrow absolute right-4 top-1/2 -translate-y-1/2 z-20"
             aria-label="Next banner"
           >
             <ChevronRight size={24} />
@@ -285,11 +256,8 @@ export default function HeroCarousel() {
             <button
               key={index}
               onClick={() => goToSlide(index)}
-              className={`w-2 h-2 rounded-full transition-all ${
-                index === currentIndex
-                  ? 'bg-gold w-8'
-                  : 'bg-ivory/50 hover:bg-ivory/70'
-              }`}
+              className="hero-carousel__dot"
+              aria-current={index === currentIndex}
               aria-label={`Go to slide ${index + 1}`}
             />
           ))}

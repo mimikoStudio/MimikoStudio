@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { getImageUrl } from '../lib/imageUtils';
 
@@ -22,146 +22,125 @@ interface Collection {
 export default function SignatureCollections() {
   const [collections, setCollections] = useState<Collection[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
 
-  useEffect(() => {
-    loadCollections();
-  }, []);
-
-  const loadCollections = async () => {
+  const loadCollections = useCallback(async () => {
+    setLoading(true);
+    setError('');
     try {
-      const { data, error } = await supabase
+      const { data, error: queryError } = await supabase
         .from('collections')
         .select('*')
         .eq('is_active', true)
         .order('display_order', { ascending: true });
-
-      if (error) {
-        console.error('Error loading collections:', error);
-        setCollections([]);
-      } else {
-        console.log('✅ Collections loaded:', data?.length || 0);
-        setCollections(data || []);
-      }
-    } catch (err) {
-      console.error('Error loading collections:', err);
-      setCollections([]);
+      if (queryError) throw queryError;
+      setCollections(data || []);
+    } catch (loadError) {
+      console.error('Error loading collections:', loadError);
+      setError(loadError instanceof Error ? loadError.message : 'Unable to load collections.');
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  if (loading) {
-    return (
-      <div className="pt-20 min-h-screen bg-ivory flex items-center justify-center">
-        <div className="spinner-luxury" />
-      </div>
-    );
-  }
+  useEffect(() => {
+    void loadCollections();
+  }, [loadCollections, retryCount]);
 
   return (
-    <div className="pt-20">
-      {/* Hero */}
-      <section className="py-24 bg-gradient-to-br from-chocolate to-coffee relative">
-        <div className="absolute inset-0 opacity-20" style={{
-          backgroundImage: `radial-gradient(circle at 50% 50%, rgba(213,170,100,0.3) 0%, transparent 60%)`
-        }} />
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <span className="text-gold text-xs font-label tracking-[0.3em] uppercase">💎 Exclusive</span>
-          <h1 className="font-heading text-4xl sm:text-5xl font-light text-ivory mt-4 mb-6">
-            Signature Collections
-          </h1>
-          <div className="gold-divider w-24 mx-auto mb-6" />
-          <p className="text-ivory/60 max-w-2xl mx-auto">
-            Discover our curated signature collections, each piece telling a unique story of creativity and craftsmanship.
-          </p>
+    <main className="editorial-page">
+      <section className="editorial-hero">
+        <div className="editorial-hero__art" aria-hidden="true" />
+        <div className="editorial-hero__content">
+          <span className="editorial-eyebrow">Studio stories</span>
+          <h1>Signature collections.</h1>
+          <p>Thoughtful edits from the studio, bringing our favorite themes and hand-painted pieces together.</p>
         </div>
       </section>
 
-      {/* Collections Grid */}
-      <section className="py-24 bg-ivory">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {collections.length === 0 ? (
-            <div className="text-center py-20">
-              <span className="text-6xl block mb-4">💎</span>
-              <p className="text-coffee/40 text-lg mb-4">No signature collections available yet.</p>
-              <p className="text-coffee/50 text-sm">
-                Check back soon for our exclusive curated collections!
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {collections.map((collection) => (
-                <div
-                  key={collection.id}
-                  className="curved-card bg-pearl group shadow-curved hover:shadow-curved-lg transition-all duration-300 hover:-translate-y-2 overflow-hidden"
-                >
-                  {/* Cover Image */}
-                  {collection.cover_image_url && (
-                    <div className="aspect-video overflow-hidden curved-image-sm">
-                      <img
-                        src={getImageUrl(collection.cover_image_url) || ''}
-                        alt={collection.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                        onError={(e) => {
-                          console.error('❌ Failed to load collection image:', collection.cover_image_url);
-                          e.currentTarget.style.display = 'none';
-                        }}
-                        onLoad={() => {
-                          console.log('✅ Collection image loaded:', collection.name);
-                        }}
-                      />
-                    </div>
-                  )}
+      <section className="collection-section wrap-content" aria-labelledby="signature-collections-heading">
+        <div className="editorial-section-heading">
+          <div>
+            <span className="editorial-eyebrow">Curated with care</span>
+            <h2 id="signature-collections-heading">Made to inspire</h2>
+          </div>
+          <Link to="/collections" className="editorial-text-link">Browse all categories <ArrowRight size={16} aria-hidden="true" /></Link>
+        </div>
 
-                  {/* Content */}
-                  <div className="p-8">
-                    {collection.is_featured && (
-                      <span className="inline-block px-3 py-1 bg-gold/10 text-gold text-xs font-label tracking-wider uppercase rounded-sm mb-3">
-                        Featured
-                      </span>
-                    )}
-                    
-                    <h3 className="font-heading text-2xl font-medium text-chocolate mb-3">
-                      {collection.name}
-                    </h3>
-                    
-                    {collection.short_description && (
-                      <p className="text-sm text-coffee/60 mb-6 line-clamp-3">
-                        {collection.short_description}
-                      </p>
-                    )}
-
-                    {collection.button_text && collection.button_url && (
-                      <Link
-                        to={collection.button_url}
-                        className="inline-flex items-center gap-2 text-sm font-label tracking-wider uppercase text-gold hover:text-chocolate transition-colors"
-                      >
-                        {collection.button_text}
-                        <ArrowRight size={14} />
-                      </Link>
-                    )}
+        {loading ? (
+          <div className="collection-grid" role="status" aria-label="Loading collections">
+            {Array.from({ length: 3 }, (_, index) => <div key={index} className="collection-card__skeleton" />)}
+          </div>
+        ) : error ? (
+          <div className="status-panel" role="alert">
+            <p>We couldn’t load the signature collections.</p>
+            <button type="button" className="btn-secondary mt-4" onClick={() => setRetryCount((count) => count + 1)}>
+              Try again
+            </button>
+          </div>
+        ) : collections.length === 0 ? (
+          <div className="status-panel">
+            <p>New signature collections are on their way.</p>
+            <Link to="/shop" className="editorial-text-link">Explore the shop <ArrowRight size={16} aria-hidden="true" /></Link>
+          </div>
+        ) : (
+          <div className="collection-grid">
+            {collections.map((collection, index) => {
+              const imageUrl = getImageUrl(collection.cover_image_url);
+              const content = (
+                <>
+                  <div className="collection-card__image">
+                    <div className="product-image-placeholder" aria-hidden="true" />
+                    {imageUrl && <img src={imageUrl} alt={collection.name} loading="lazy" onError={(event) => event.currentTarget.remove()} />}
+                    {collection.is_featured && <span className="collection-card__number">Studio pick</span>}
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+                  <div className="collection-card__body">
+                    <h2>{collection.name}</h2>
+                    {collection.short_description && <p>{collection.short_description}</p>}
+                    <span className="collection-card__link">
+                      {collection.button_text || 'Explore collection'} <ArrowRight size={15} aria-hidden="true" />
+                    </span>
+                  </div>
+                </>
+              );
+
+              if (collection.button_url?.startsWith('http')) {
+                return (
+                  <a
+                    key={collection.id}
+                    href={collection.button_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`collection-card collection-card--${(index % 3) + 1}`}
+                  >
+                    {content}
+                  </a>
+                );
+              }
+
+              return (
+                <Link
+                  key={collection.id}
+                  to={collection.button_url || '/shop'}
+                  className={`collection-card collection-card--${(index % 3) + 1}`}
+                >
+                  {content}
+                </Link>
+              );
+            })}
+          </div>
+        )}
       </section>
 
-      {/* CTA */}
-      <section className="py-20 bg-cream/50">
-        <div className="max-w-3xl mx-auto px-4 text-center">
-          <h2 className="font-heading text-3xl font-light text-chocolate mb-4">
-            Looking for Something Special?
-          </h2>
-          <p className="text-coffee/60 mb-8">
-            We create custom pieces tailored to your vision. Let's bring your ideas to life.
-          </p>
-          <Link to="/custom-creations" className="btn-primary">
-            🎨 Create Something Custom
-          </Link>
+      <section className="editorial-callout">
+        <div>
+          <span className="editorial-eyebrow">Your idea, our artistry</span>
+          <h2>Make something personal.</h2>
+          <p>Tell us what you’re imagining and we’ll work together to create a piece that feels like yours.</p>
         </div>
+        <Link to="/custom-creations" className="btn-primary">Create something custom</Link>
       </section>
-    </div>
+    </main>
   );
 }

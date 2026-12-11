@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Upload, Palette, CheckCircle, MessageCircle, Eye } from 'lucide-react';
-import { createWhatsAppLink, generateReferenceNumber, isSupabaseConfigured } from '../lib/supabase';
+import { createWhatsAppLink, generateReferenceNumber } from '../lib/supabase';
 import { submitInquiry } from '../lib/dataService';
 
 const designStyles = [
@@ -18,20 +18,19 @@ const productCategories = ['Clothing', 'Bags', 'Home Decor', 'Accessories', 'Gif
 const budgetRanges = ['Under ₹500', '₹500 - ₹1,000', '₹1,000 - ₹2,000', '₹2,000 - ₹5,000', '₹5,000+'];
 
 const colorOptions = [
-  { name: 'Blush Pink', color: '#F2A0B4' },
-  { name: 'Rose', color: '#E985A1' },
-  { name: 'Sky Blue', color: '#79B8E8' },
-  { name: 'Sage Green', color: '#82986C' },
-  { name: 'Gold', color: '#D5AA64' },
-  { name: 'Chocolate', color: '#4B2818' },
-  { name: 'Ivory', color: '#FFF5E9' },
-  { name: 'Cream', color: '#F9EBDD' },
+  { name: 'Blush Pink', color: 'var(--raw-color-accent)' },
+  { name: 'Rose', color: 'var(--raw-color-wood)' },
+  { name: 'Sky Blue', color: 'var(--raw-color-sky)' },
+  { name: 'Sage Green', color: 'var(--raw-color-sage)' },
+  { name: 'Gold', color: 'var(--color-primary)' },
+  { name: 'Chocolate', color: 'var(--color-secondary)' },
+  { name: 'Ivory', color: 'var(--color-background)' },
+  { name: 'Cream', color: 'var(--color-surface-subtle)' },
 ];
 
 export default function CustomCreations() {
   const [submitted, setSubmitted] = useState(false);
   const [referenceNumber, setReferenceNumber] = useState('');
-  const [showPreview, setShowPreview] = useState(false);
   const [formData, setFormData] = useState({
     name: '', email: '', phone: '', productCategory: '', productType: '',
     fabricPreference: '', preferredColors: '', designStyle: '', customText: '',
@@ -100,62 +99,67 @@ export default function CustomCreations() {
 
   if (submitted) {
     return (
-      <div className="pt-20 min-h-screen bg-ivory flex items-center justify-center">
-        <div className="max-w-lg mx-auto px-4 text-center">
-          <div className="w-20 h-20 mx-auto mb-8 rounded-full bg-gold/10 flex items-center justify-center">
-            <CheckCircle size={40} className="text-gold" />
-          </div>
-          <h1 className="font-heading text-3xl font-light text-chocolate mb-4">✅ Request Submitted!</h1>
-          <p className="text-coffee/60 mb-2">Your creative request has been received!</p>
-          <p className="text-sm text-coffee/40 mb-6">Reference: <span className="font-medium text-gold">{referenceNumber}</span></p>
-          <div className="bg-pearl border border-beige/30 rounded-sm p-6 mb-8 text-left">
-            <p className="text-sm text-coffee/70 mb-4">
-              <strong>Our studio will review your idea and contact you with pricing and availability.</strong>
+      <main className="editorial-page custom-creations-page">
+        <section className="custom-success wrap-content">
+          <div className="custom-success__card">
+            <span className="cart-state-card__icon"><CheckCircle size={28} aria-hidden="true" /></span>
+            <p className="editorial-eyebrow">Request received</p>
+            <h1>Thank you for sharing your idea.</h1>
+            <p className="custom-success__reference">Reference: <strong>{referenceNumber}</strong></p>
+            <p className="custom-success__message">
+              Our studio will review your idea and contact you with pricing and availability.
             </p>
-            <p className="text-sm text-coffee/70">
-              You can also reach us directly on WhatsApp for faster communication.
-            </p>
+            <div className="custom-success__actions">
+              <a
+                href={createWhatsAppLink(`Hi! I just submitted a custom creation request. Reference: ${referenceNumber}`)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-primary"
+              >
+                <MessageCircle size={16} aria-hidden="true" /> Chat on WhatsApp
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  setSubmitted(false);
+                  setFormData({
+                    name: '', email: '', phone: '', productCategory: '', productType: '',
+                    fabricPreference: '', preferredColors: '', designStyle: '', customText: '',
+                    size: '', quantity: '1', budget: '', preferredDate: '', instructions: '',
+                  });
+                  setImagePreview(null);
+                  setReferenceImage(null);
+                }}
+                className="btn-secondary"
+              >
+                Submit another request
+              </button>
+            </div>
           </div>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <a
-              href={createWhatsAppLink(`Hi! I just submitted a custom creation request. Reference: ${referenceNumber}`)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-primary flex items-center justify-center gap-2"
-            >
-              💬 Chat on WhatsApp
-            </a>
-            <button onClick={() => { setSubmitted(false); setFormData({ name: '', email: '', phone: '', productCategory: '', productType: '', fabricPreference: '', preferredColors: '', designStyle: '', customText: '', size: '', quantity: '1', budget: '', preferredDate: '', instructions: '' }); setImagePreview(null); setReferenceImage(null); }} className="btn-secondary">
-              Submit Another Request
-            </button>
-          </div>
-        </div>
-      </div>
+        </section>
+      </main>
     );
   }
 
   return (
-    <div className="pt-20">
+    <main className="editorial-page custom-creations-page">
       {/* Hero */}
-      <section className="py-24 bg-gradient-to-br from-chocolate to-coffee relative">
-        <div className="absolute inset-0 opacity-20" style={{
-          backgroundImage: `radial-gradient(circle at 50% 50%, rgba(213,170,100,0.3) 0%, transparent 60%)`
-        }} />
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <span className="text-gold text-xs font-label tracking-[0.3em] uppercase">✨ Personalize</span>
-          <h1 className="font-heading text-4xl sm:text-5xl font-light text-ivory mt-4 mb-6">
+      <section className="editorial-hero">
+        <div className="editorial-hero__art" aria-hidden="true" />
+        <div className="editorial-hero__content">
+          <span className="editorial-eyebrow">Personalize</span>
+          <h1>
             Your Imagination,<br />
             <span className="italic text-gold">Our Artistry</span>
           </h1>
-          <div className="gold-divider w-24 mx-auto mb-6" />
-          <p className="text-ivory/60 max-w-2xl mx-auto">
+          <p>
             Turn your creative ideas into beautifully hand-painted fabric creations.
           </p>
         </div>
       </section>
 
       {/* Design Style Selection */}
-      <section className="py-12 bg-cream/50">
+      <section className="custom-inspiration-section">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <h3 className="font-heading text-xl text-chocolate text-center mb-6">Choose Your Design Inspiration</h3>
           <div className="flex flex-wrap justify-center gap-3">
@@ -182,7 +186,7 @@ export default function CustomCreations() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Form */}
             <div className="lg:col-span-2">
-              <form onSubmit={handleSubmit} className="bg-pearl border border-beige/20 rounded-sm p-8 sm:p-10 shadow-luxury">
+              <form onSubmit={handleSubmit} className="custom-form-card">
                 <h3 className="font-heading text-2xl text-chocolate mb-6 flex items-center gap-2">
                   💌 Your Details
                 </h3>
@@ -269,7 +273,7 @@ export default function CustomCreations() {
                             : 'border-beige text-coffee/60 hover:border-gold'
                         }`}
                       >
-                        <span className="w-3 h-3 rounded-full border border-chocolate/20" style={{ backgroundColor: c.color }} />
+                        <span className="custom-color-swatch" style={{ '--swatch-color': c.color } as React.CSSProperties} />
                         {c.name}
                       </button>
                     ))}
@@ -288,9 +292,11 @@ export default function CustomCreations() {
                   </p>
                 </div>
 
+                {submitError && <p className="cart-error" role="alert">{submitError}</p>}
+
                 <div className="mt-8 flex flex-col sm:flex-row gap-4">
-                  <button type="submit" className="btn-primary flex-1">
-                    ✨ Submit Request
+                  <button type="submit" className="btn-primary flex-1" disabled={submitting}>
+                    {submitting ? 'Submitting…' : 'Submit request'}
                   </button>
                   <a
                     href={createWhatsAppLink('Hi! I would like to discuss a custom fabric art creation.')}
@@ -307,7 +313,7 @@ export default function CustomCreations() {
             {/* Preview Panel */}
             <div className="lg:col-span-1">
               <div className="sticky top-24">
-                <div className="bg-pearl border border-beige/20 rounded-sm p-6 shadow-luxury">
+                <div className="custom-preview-card">
                   <h3 className="font-heading text-lg text-chocolate mb-4 flex items-center gap-2">
                     <Eye size={16} className="text-gold" /> Design Preview
                   </h3>
@@ -381,6 +387,6 @@ export default function CustomCreations() {
           </div>
         </div>
       </section>
-    </div>
+    </main>
   );
 }

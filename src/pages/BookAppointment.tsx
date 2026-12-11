@@ -32,45 +32,52 @@ export default function BookAppointment() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!formData.appointmentType) {
+      setSubmitError('Please choose a consultation type.');
+      return;
+    }
+
     setSubmitting(true);
     setSubmitError('');
-    
-    const ref = generateReferenceNumber('APT');
-    
-    // Parse time to create end_time (1 hour after start)
-    const startTime = formData.time;
-    const [hourStr, period] = startTime.split(' ');
-    let hour = parseInt(hourStr.split(':')[0]);
-    if (period === 'PM' && hour !== 12) hour += 12;
-    if (period === 'AM' && hour === 12) hour = 0;
-    const endHour = hour + 1;
-    const endTime = `${endHour > 12 ? endHour - 12 : endHour}:00 ${endHour >= 12 ? 'PM' : 'AM'}`;
-    
-    const appointmentData = {
-      reference_number: ref,
-      customer_name: formData.name,
-      email: formData.email,
-      phone: formData.phone,
-      appointment_type: formData.appointmentType,
-      appointment_date: formData.date,
-      start_time: startTime,
-      end_time: endTime,
-      project_description: formData.description,
-      reference_image_urls: [],
-      communication_method: formData.communicationMethod,
-      status: 'requested' as const,
-    };
 
-    const result = await submitAppointment(appointmentData);
-    
-    if (result.success) {
-      setReferenceNumber(result.referenceNumber || ref);
-      setSubmitted(true);
-    } else {
-      setSubmitError(result.error || 'Failed to submit. Please try again.');
+    try {
+      const ref = generateReferenceNumber('APT');
+      const startTime = formData.time;
+      const [hourStr, period] = startTime.split(' ');
+      let hour = parseInt(hourStr.split(':')[0], 10);
+      if (period === 'PM' && hour !== 12) hour += 12;
+      if (period === 'AM' && hour === 12) hour = 0;
+      const endHour = hour + 1;
+      const endTime = `${endHour > 12 ? endHour - 12 : endHour}:00 ${endHour >= 12 ? 'PM' : 'AM'}`;
+
+      const appointmentData = {
+        reference_number: ref,
+        customer_name: formData.name,
+        email: formData.email,
+        phone: formData.phone,
+        appointment_type: formData.appointmentType,
+        appointment_date: formData.date,
+        start_time: startTime,
+        end_time: endTime,
+        project_description: formData.description,
+        reference_image_urls: [],
+        communication_method: formData.communicationMethod,
+        status: 'requested' as const,
+      };
+
+      const result = await submitAppointment(appointmentData);
+      if (result.success) {
+        setReferenceNumber(result.referenceNumber || ref);
+        setSubmitted(true);
+      } else {
+        setSubmitError(result.error || 'Failed to submit. Please try again.');
+      }
+    } catch (error) {
+      console.error('Error submitting appointment:', error);
+      setSubmitError(error instanceof Error ? error.message : 'Failed to submit. Please try again.');
+    } finally {
+      setSubmitting(false);
     }
-    
-    setSubmitting(false);
   };
 
   const tomorrow = new Date();
@@ -79,8 +86,9 @@ export default function BookAppointment() {
 
   if (submitted) {
     return (
-      <div className="pt-20 min-h-screen bg-ivory flex items-center justify-center">
-        <div className="max-w-lg mx-auto px-4 text-center">
+      <main className="editorial-page appointment-page">
+        <section className="custom-success wrap-content">
+        <div className="custom-success__card">
           <div className="w-20 h-20 mx-auto mb-8 rounded-full bg-gold/10 flex items-center justify-center">
             <CheckCircle size={40} className="text-gold" />
           </div>
@@ -112,43 +120,43 @@ export default function BookAppointment() {
             </button>
           </div>
         </div>
-      </div>
+        </section>
+      </main>
     );
   }
 
   return (
-    <div className="pt-20">
+    <main className="editorial-page appointment-page">
       {/* Hero */}
-      <section className="py-24 bg-gradient-to-br from-chocolate to-coffee relative">
-        <div className="absolute inset-0 opacity-20" style={{
-          backgroundImage: `radial-gradient(circle at 50% 50%, rgba(213,170,100,0.3) 0%, transparent 60%)`
-        }} />
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <span className="text-gold text-xs font-label tracking-[0.3em] uppercase">📅 Connect</span>
-          <h1 className="font-heading text-4xl sm:text-5xl font-light text-ivory mt-4 mb-6">
+      <section className="editorial-hero">
+        <div className="editorial-hero__art" aria-hidden="true" />
+        <div className="editorial-hero__content">
+          <span className="editorial-eyebrow">Connect with our studio</span>
+          <h1>
             Book Your Creative<br />
             <span className="italic text-gold">Consultation</span>
           </h1>
-          <div className="gold-divider w-24 mx-auto mb-6" />
-          <p className="text-ivory/60 max-w-2xl mx-auto">
+          <p>
             Schedule a consultation to discuss your custom fabric art project. We'll help you bring your vision to life.
           </p>
         </div>
       </section>
 
       {/* Appointment Types */}
-      <section className="py-12 bg-cream/50">
+      <section className="custom-inspiration-section">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <h3 className="font-heading text-xl text-chocolate text-center mb-6">Select Consultation Type</h3>
-          <div className="flex flex-wrap justify-center gap-3">
+          <div className="booking-type-list">
             {appointmentTypes.map(type => (
               <button
+                type="button"
                 key={type.value}
                 onClick={() => setFormData(prev => ({ ...prev, appointmentType: type.value }))}
-                className={`px-5 py-3 rounded-sm border text-sm font-label tracking-wider transition-all duration-300 ${
+                aria-pressed={formData.appointmentType === type.value}
+                className={`booking-type-option ${
                   formData.appointmentType === type.value
-                    ? 'bg-gold border-gold text-white shadow-luxury'
-                    : 'border-beige text-coffee hover:border-gold hover:text-gold'
+                    ? 'is-selected'
+                    : ''
                 }`}
               >
                 {type.emoji} {type.label}
@@ -161,7 +169,7 @@ export default function BookAppointment() {
       {/* Booking Form */}
       <section className="py-16 bg-ivory">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <form onSubmit={handleSubmit} className="bg-pearl border border-beige/20 rounded-sm p-8 sm:p-12 shadow-luxury">
+          <form onSubmit={handleSubmit} className="appointment-form">
             <h3 className="font-heading text-2xl text-chocolate mb-8 flex items-center gap-2">
               📅 Schedule Your Visit
             </h3>
@@ -215,14 +223,16 @@ export default function BookAppointment() {
               </p>
             </div>
 
+            {submitError && <p className="cart-error" role="alert">{submitError}</p>}
+
             <div className="mt-8">
-              <button type="submit" className="btn-primary w-full">
-                📅 Request Appointment
+              <button type="submit" className="btn-primary w-full" disabled={submitting}>
+                {submitting ? 'Submitting…' : 'Request appointment'}
               </button>
             </div>
           </form>
         </div>
       </section>
-    </div>
+    </main>
   );
 }

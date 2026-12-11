@@ -1,15 +1,31 @@
-import { Link } from 'react-router-dom';
-import { Trash2, Plus, Minus, ShoppingBag, ArrowLeft } from 'lucide-react';
-import { useCart } from '../context/CartContext';
 import { useState } from 'react';
-import { supabase, createWhatsAppLink } from '../lib/supabase';
-import { validateCartStock, createOrderWithStockUpdate } from '../lib/stockValidation';
+import type { FormEvent } from 'react';
+import { ArrowLeft, Check, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useCart } from '../context/CartContext';
+import { useI18n } from '../i18n/I18nContext';
+import { createWhatsAppLink } from '../lib/supabase';
 import { getImageUrl } from '../lib/imageUtils';
+import { createOrderWithStockUpdate, validateCartStock } from '../lib/stockValidation';
+
+const FREE_SHIPPING_MINIMUM = 1999;
+const SHIPPING_FEE = 99;
+
+const currencyFormatter = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  maximumFractionDigits: 0,
+});
 
 export default function Cart() {
   const { items, removeItem, updateQuantity, totalPrice, clearCart } = useCart();
+  const { language, t } = useI18n();
   const [showCheckout, setShowCheckout] = useState(false);
   const [orderPlaced, setOrderPlaced] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [checkoutError, setCheckoutError] = useState('');
+  const [orderNumber, setOrderNumber] = useState('');
+  const [whatsAppUrl, setWhatsAppUrl] = useState('');
   const [checkoutData, setCheckoutData] = useState({
     name: '',
     email: '',
@@ -20,33 +36,46 @@ export default function Cart() {
     notes: '',
   });
 
-  const shippingFee = totalPrice > 1999 ? 0 : 99;
+  const shippingFee = totalPrice >= FREE_SHIPPING_MINIMUM ? 0 : SHIPPING_FEE;
   const finalTotal = totalPrice + shippingFee;
+  const locale = language === 'hi' ? 'hi-IN' : language === 'gu' ? 'gu-IN' : 'en-IN';
 
-  const handleCheckout = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const updateCheckoutField = (field: keyof typeof checkoutData, value: string) => {
+    setCheckoutData((current) => ({ ...current, [field]: value }));
+  };
+
+  const handleQuantityChange = async (productId: string, quantity: number) => {
+    const result = await updateQuantity(productId, quantity);
+    if (!result.success) setCheckoutError(result.message || t.common.error);
+    else setCheckoutError('');
+  };
+
+  const handleCheckout = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setCheckoutError('');
+    setIsSubmitting(true);
 
     try {
-      // Step 1: Validate stock for all products
       const stockValidation = await validateCartStock(
-        items.map(item => ({
+        items.map((item) => ({
           productId: item.product.id,
           quantity: item.quantity,
-        }))
+        })),
       );
 
       if (!stockValidation.allValid) {
-        const failedItems = stockValidation.results.filter(r => !r.valid);
-        const errorMessages = failedItems.map(r => r.message).join('\n');
-        alert(`Insufficient stock:\n\n${errorMessages}\n\nPlease adjust quantities and try again.`);
+        const messages = stockValidation.results
+          .filter((result) => !result.valid)
+          .map((result) => result.message)
+          .join(' ');
+        setCheckoutError(messages || t.product.outOfStock);
+        setIsSubmitting(false);
         return;
       }
 
-      // Step 2: Create order with stock update
-      const orderNumber = `ORD-${Date.now()}`;
-      
+      const nextOrderNumber = `ORD-${Date.now()}`;
       const orderData = {
-        order_number: orderNumber,
+        order_number: nextOrderNumber,
         customer_name: checkoutData.name,
         email: checkoutData.email,
         phone: checkoutData.phone,
@@ -58,11 +87,10 @@ export default function Cart() {
         payment_status: 'pending',
         order_status: 'pending',
       };
-
-      const orderItems = items.map(item => ({
+      const orderItems = items.map((item) => ({
         product_id: item.product.id,
         product_name: item.product.name,
-        unit_price: item.product.sale_price || item.product.price,
+        unit_price: item.product.sale_price ?? item.product.price,
         quantity: item.quantity,
         selected_options: {
           size: item.selectedSize || '',
@@ -71,348 +99,280 @@ export default function Cart() {
       }));
 
       const result = await createOrderWithStockUpdate(orderData, orderItems);
-
       if (!result.success) {
-        alert(`Order creation failed: ${result.error}`);
+        setCheckoutError(result.error || t.common.error);
         return;
       }
 
+      const message = [
+        `New Order ${nextOrderNumber}`,
+        '',
+        `Customer: ${checkoutData.name}`,
+        `Phone: ${checkoutData.phone}`,
+        `Total: ${currencyFormatter.format(finalTotal)}`,
+        '',
+        'Items:',
+        ...items.map((item) => `- ${item.product.name} x${item.quantity}`),
+      ].join('\n');
+
+      setOrderNumber(nextOrderNumber);
+      setWhatsAppUrl(createWhatsAppLink(message));
       setOrderPlaced(true);
       clearCart();
-
-      // Send WhatsApp notification
-      const message = `New Order ${orderNumber}\n\nCustomer: ${checkoutData.name}\nPhone: ${checkoutData.phone}\nTotal: ₹${finalTotal}\n\nItems:\n${items.map(i => `- ${i.product.name} x${i.quantity}`).join('\n')}`;
-      
-      window.open(createWhatsAppLink(message), '_blank');
-
-    } catch (error: any) {
-      alert('Error placing order: ' + error.message);
+    } catch (error) {
+      console.error('Error placing order:', error);
+      setCheckoutError(error instanceof Error ? error.message : t.common.error);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
-  if (items.length === 0 && !orderPlaced) {
+  if (orderPlaced) {
     return (
-      <div className="pt-20 min-h-screen bg-ivory flex items-center justify-center">
-        <div className="text-center">
-          <ShoppingBag size={64} className="mx-auto text-coffee/20 mb-4" />
-          <h2 className="font-heading text-2xl text-chocolate mb-4">Your Cart is Empty</h2>
-          <p className="text-coffee/60 mb-6">Add some beautiful handcrafted products to your cart!</p>
-          <Link to="/shop" className="btn-primary">
-            Continue Shopping
-          </Link>
-        </div>
-      </div>
+      <main className="cart-page cart-page--state">
+        <section className="cart-state-card" aria-labelledby="order-success-title">
+          <span className="cart-state-card__icon"><Check size={26} aria-hidden="true" /></span>
+          <p className="cart-eyebrow">{t.common.success}</p>
+          <h1 id="order-success-title">{t.order.confirmed}</h1>
+          <p className="cart-state-card__description">
+            {t.order.orderNumber}: <strong>{orderNumber}</strong>. We’ll contact you soon to confirm payment and delivery.
+          </p>
+          <div className="cart-state-card__actions">
+            {whatsAppUrl && (
+              <a href={whatsAppUrl} target="_blank" rel="noopener noreferrer" className="btn-primary">
+                Continue on WhatsApp
+              </a>
+            )}
+            <Link to="/shop" className="btn-secondary">{t.cart.continueShopping}</Link>
+          </div>
+        </section>
+      </main>
     );
   }
 
-  if (orderPlaced) {
+  if (items.length === 0) {
     return (
-      <div className="pt-20 min-h-screen bg-ivory flex items-center justify-center">
-        <div className="text-center max-w-md mx-auto px-4">
-          <div className="w-20 h-20 mx-auto mb-6 rounded-full bg-sage/10 flex items-center justify-center">
-            <span className="text-4xl">✅</span>
-          </div>
-          <h2 className="font-heading text-3xl text-chocolate mb-4">Order Placed Successfully!</h2>
-          <p className="text-coffee/60 mb-6">
-            Thank you for your order! We'll contact you soon to confirm the details and arrange payment.
-          </p>
-          <div className="flex flex-col gap-3">
-            <Link to="/shop" className="btn-primary">
-              Continue Shopping
-            </Link>
-            <Link to="/" className="btn-secondary">
-              Back to Home
-            </Link>
-          </div>
-        </div>
-      </div>
+      <main className="cart-page cart-page--state">
+        <section className="cart-state-card">
+          <span className="cart-state-card__icon"><ShoppingBag size={26} aria-hidden="true" /></span>
+          <h1>{t.cart.empty}</h1>
+          <p className="cart-state-card__description">{t.cart.emptyMessage}</p>
+          <Link to="/shop" className="btn-primary">{t.cart.continueShopping}</Link>
+        </section>
+      </main>
     );
   }
 
   return (
-    <div className="pt-20 bg-ivory min-h-screen">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-8">
+    <main className="cart-page">
+      <div className="cart-content">
+        <header className="cart-heading">
           <div>
-            <Link to="/shop" className="inline-flex items-center gap-2 text-sm text-coffee/60 hover:text-gold transition-colors mb-2">
-              <ArrowLeft size={16} /> Continue Shopping
-            </Link>
-            <h1 className="font-heading text-3xl text-chocolate">Shopping Cart</h1>
+            <Link to="/shop" className="cart-back-link"><ArrowLeft size={15} aria-hidden="true" /> {t.cart.continueShopping}</Link>
+            <h1>{showCheckout ? t.checkout.title : t.cart.title}</h1>
           </div>
-          <p className="text-coffee/60">{items.length} item{items.length !== 1 ? 's' : ''}</p>
-        </div>
+          {!showCheckout && (
+            <p>{items.length} {items.length === 1 ? t.cart.item : t.cart.items}</p>
+          )}
+        </header>
 
-        {!showCheckout ? (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Cart Items */}
-            <div className="lg:col-span-2 space-y-4">
-              {items.map((item) => (
-                <div key={item.product.id} className="bg-pearl border border-beige/20 rounded-sm p-4 flex gap-4">
-                  {/* Image */}
-                  <div className="w-24 h-24 flex-shrink-0 bg-gradient-to-br from-cream to-beige/20 rounded-sm overflow-hidden">
-                    {item.product.images && item.product.images.length > 0 && item.product.images[0]?.image_url ? (
-                      <img
-                        src={getImageUrl(item.product.images[0].image_url) || ''}
-                        alt={item.product.name}
-                        className="w-full h-full object-cover"
-                        onError={(e) => {
-                          e.currentTarget.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="96" height="96"%3E%3Crect fill="%23F5F5F5" width="96" height="96"/%3E%3Ctext x="50%25" y="50%25" dominant-baseline="middle" text-anchor="middle" font-family="Arial" font-size="32" fill="%23999"%3E📦%3C/text%3E%3C/svg%3E';
-                        }}
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-3xl">
-                        📦
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Details */}
-                  <div className="flex-1">
-                    <h3 className="font-heading text-lg text-chocolate mb-1">{item.product.name}</h3>
-                    <p className="text-sm text-coffee/60 mb-2">
-                      {item.selectedSize && `Size: ${item.selectedSize}`}
-                      {item.selectedSize && item.selectedColor && ' • '}
-                      {item.selectedColor && `Color: ${item.selectedColor}`}
-                    </p>
-                    <p className="text-lg font-medium text-chocolate">
-                      ₹{(item.product.sale_price || item.product.price).toLocaleString()}
-                    </p>
-                  </div>
-
-                  {/* Quantity & Actions */}
-                  <div className="flex flex-col items-end justify-between">
-                    <button
-                      onClick={() => removeItem(item.product.id)}
-                      className="text-coffee/40 hover:text-blush transition-colors"
-                    >
-                      <Trash2 size={18} />
-                    </button>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={async () => {
-                          const result = await updateQuantity(item.product.id, item.quantity - 1);
-                          if (!result.success) {
-                            alert(result.message);
-                          }
-                        }}
-                        className="w-8 h-8 border border-beige rounded-sm flex items-center justify-center hover:border-gold transition-colors"
-                      >
-                        <Minus size={14} />
-                      </button>
-                      <span className="w-8 text-center text-chocolate">{item.quantity}</span>
-                      <button
-                        onClick={async () => {
-                          const result = await updateQuantity(item.product.id, item.quantity + 1);
-                          if (!result.success) {
-                            alert(result.message);
-                          }
-                        }}
-                        disabled={item.quantity >= item.product.stock_quantity}
-                        className="w-8 h-8 border border-beige rounded-sm flex items-center justify-center hover:border-gold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        <Plus size={14} />
-                      </button>
-                    </div>
-                    {/* Stock Warning */}
-                    {item.quantity >= item.product.stock_quantity && (
-                      <p className="text-xs text-orange-600 mt-1">
-                        Max: {item.product.stock_quantity} available
-                      </p>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Order Summary */}
-            <div className="lg:col-span-1">
-              <div className="bg-pearl border border-beige/20 rounded-sm p-6 sticky top-24">
-                <h2 className="font-heading text-xl text-chocolate mb-6">Order Summary</h2>
-                
-                <div className="space-y-3 mb-6">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-coffee/60">Subtotal</span>
-                    <span className="text-chocolate">₹{totalPrice.toLocaleString()}</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-coffee/60">Shipping</span>
-                    <span className="text-chocolate">
-                      {shippingFee === 0 ? (
-                        <span className="text-sage">FREE</span>
-                      ) : (
-                        `₹${shippingFee}`
-                      )}
-                    </span>
-                  </div>
-                  {totalPrice < 1999 && (
-                    <p className="text-xs text-gold">
-                      Add ₹{(1999 - totalPrice).toLocaleString()} more for free shipping!
-                    </p>
-                  )}
-                  <div className="border-t border-beige/30 pt-3 flex justify-between">
-                    <span className="font-medium text-chocolate">Total</span>
-                    <span className="text-xl font-medium text-chocolate">₹{finalTotal.toLocaleString()}</span>
-                  </div>
-                </div>
-
-                <button
-                  onClick={() => setShowCheckout(true)}
-                  className="btn-primary w-full"
-                >
-                  Proceed to Checkout
-                </button>
-              </div>
-            </div>
-          </div>
-        ) : (
-          /* Checkout Form */
-          <div className="max-w-2xl mx-auto">
-            <div className="bg-pearl border border-beige/20 rounded-sm p-8">
-              <h2 className="font-heading text-2xl text-chocolate mb-6">Checkout</h2>
-              
-              <form onSubmit={handleCheckout} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-label tracking-wider uppercase text-coffee/70 mb-2">
-                    Full Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={checkoutData.name}
-                    onChange={(e) => setCheckoutData({ ...checkoutData, name: e.target.value })}
-                    className="input-luxury"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-label tracking-wider uppercase text-coffee/70 mb-2">
-                      Email *
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      value={checkoutData.email}
-                      onChange={(e) => setCheckoutData({ ...checkoutData, email: e.target.value })}
-                      className="input-luxury"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-label tracking-wider uppercase text-coffee/70 mb-2">
-                      Phone *
-                    </label>
-                    <input
-                      type="tel"
-                      required
-                      value={checkoutData.phone}
-                      onChange={(e) => setCheckoutData({ ...checkoutData, phone: e.target.value })}
-                      className="input-luxury"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-label tracking-wider uppercase text-coffee/70 mb-2">
-                    Address *
-                  </label>
-                  <textarea
-                    required
-                    value={checkoutData.address}
-                    onChange={(e) => setCheckoutData({ ...checkoutData, address: e.target.value })}
-                    className="textarea-luxury"
-                    rows={3}
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-label tracking-wider uppercase text-coffee/70 mb-2">
-                      City *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={checkoutData.city}
-                      onChange={(e) => setCheckoutData({ ...checkoutData, city: e.target.value })}
-                      className="input-luxury"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-label tracking-wider uppercase text-coffee/70 mb-2">
-                      PIN Code *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={checkoutData.pincode}
-                      onChange={(e) => setCheckoutData({ ...checkoutData, pincode: e.target.value })}
-                      className="input-luxury"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-label tracking-wider uppercase text-coffee/70 mb-2">
-                    Order Notes (Optional)
-                  </label>
-                  <textarea
-                    value={checkoutData.notes}
-                    onChange={(e) => setCheckoutData({ ...checkoutData, notes: e.target.value })}
-                    className="textarea-luxury"
-                    rows={2}
-                    placeholder="Any special instructions?"
-                  />
-                </div>
-
-                {/* Order Summary */}
-                <div className="border-t border-beige/30 pt-4 mt-6">
-                  <h3 className="font-heading text-lg text-chocolate mb-3">Order Summary</h3>
-                  <div className="space-y-2 text-sm">
-                    {items.map(item => (
-                      <div key={item.product.id} className="flex justify-between">
-                        <span className="text-coffee/60">
-                          {item.product.name} × {item.quantity}
-                        </span>
-                        <span className="text-chocolate">
-                          ₹{((item.product.sale_price || item.product.price) * item.quantity).toLocaleString()}
-                        </span>
-                      </div>
-                    ))}
-                    <div className="border-t border-beige/20 pt-2 flex justify-between">
-                      <span className="text-coffee/60">Shipping</span>
-                      <span className="text-chocolate">
-                        {shippingFee === 0 ? 'FREE' : `₹${shippingFee}`}
-                      </span>
-                    </div>
-                    <div className="border-t border-beige/20 pt-2 flex justify-between text-lg font-medium">
-                      <span className="text-chocolate">Total</span>
-                      <span className="text-chocolate">₹{finalTotal.toLocaleString()}</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex gap-3 pt-4">
-                  <button type="submit" className="btn-primary flex-1">
-                    Place Order
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowCheckout(false)}
-                    className="btn-secondary flex-1"
-                  >
-                    Back to Cart
-                  </button>
-                </div>
-
-                <p className="text-xs text-coffee/50 text-center mt-4">
-                  Payment will be arranged via WhatsApp after order confirmation
-                </p>
-              </form>
-            </div>
+        {checkoutError && (
+          <div className="cart-error" role="alert">
+            <p>{checkoutError}</p>
           </div>
         )}
+
+        {showCheckout ? (
+          <section className="checkout-layout">
+            <form onSubmit={handleCheckout} className="checkout-card">
+              <h2>{t.checkout.customerInfo}</h2>
+              <div className="checkout-form-grid">
+                <label className="checkout-field checkout-field--wide">
+                  <span>{t.checkout.fullName} *</span>
+                  <input autoComplete="name" required value={checkoutData.name} onChange={(event) => updateCheckoutField('name', event.target.value)} />
+                </label>
+                <label className="checkout-field">
+                  <span>{t.checkout.email} *</span>
+                  <input type="email" autoComplete="email" required value={checkoutData.email} onChange={(event) => updateCheckoutField('email', event.target.value)} />
+                </label>
+                <label className="checkout-field">
+                  <span>{t.checkout.phone} *</span>
+                  <input type="tel" autoComplete="tel" required value={checkoutData.phone} onChange={(event) => updateCheckoutField('phone', event.target.value)} />
+                </label>
+                <label className="checkout-field checkout-field--wide">
+                  <span>{t.checkout.address} *</span>
+                  <textarea autoComplete="street-address" required rows={3} value={checkoutData.address} onChange={(event) => updateCheckoutField('address', event.target.value)} />
+                </label>
+                <label className="checkout-field">
+                  <span>{t.checkout.city} *</span>
+                  <input autoComplete="address-level2" required value={checkoutData.city} onChange={(event) => updateCheckoutField('city', event.target.value)} />
+                </label>
+                <label className="checkout-field">
+                  <span>{t.checkout.pincode} *</span>
+                  <input autoComplete="postal-code" inputMode="numeric" required value={checkoutData.pincode} onChange={(event) => updateCheckoutField('pincode', event.target.value)} />
+                </label>
+                <label className="checkout-field checkout-field--wide">
+                  <span>{t.checkout.orderNotes}</span>
+                  <textarea rows={2} value={checkoutData.notes} onChange={(event) => updateCheckoutField('notes', event.target.value)} />
+                </label>
+              </div>
+
+              <div className="checkout-form-actions">
+                <button type="submit" className="btn-primary" disabled={isSubmitting}>
+                  {isSubmitting ? t.common.loading : t.checkout.placeOrder}
+                </button>
+                <button type="button" className="btn-secondary" onClick={() => setShowCheckout(false)}>
+                  {t.common.back}
+                </button>
+              </div>
+              <p className="checkout-note">Payment is arranged via WhatsApp after order confirmation.</p>
+            </form>
+
+            <OrderSummary
+              items={items}
+              subtotal={totalPrice}
+              shippingFee={shippingFee}
+              total={finalTotal}
+              freeShippingMinimum={FREE_SHIPPING_MINIMUM}
+              locale={locale}
+            />
+          </section>
+        ) : (
+          <section className="cart-layout">
+            <div className="cart-items" aria-label="Cart items">
+              {items.map((item) => {
+                const image = getImageUrl(item.product.images?.[0]?.image_url);
+                const unitPrice = item.product.sale_price ?? item.product.price;
+
+                return (
+                  <article key={item.product.id} className="cart-line-item">
+                    <div className="cart-line-item__image">
+                      <div className="product-image-placeholder" aria-hidden="true" />
+                      {image && (
+                        <img
+                          src={image}
+                          alt={item.product.images?.[0]?.alt_text || item.product.name}
+                          onError={(event) => event.currentTarget.remove()}
+                        />
+                      )}
+                    </div>
+                    <div className="cart-line-item__details">
+                      <h2>{item.product.name}</h2>
+                      {(item.selectedSize || item.selectedColor) && (
+                        <p>
+                          {item.selectedSize && `${t.product.size}: ${item.selectedSize}`}
+                          {item.selectedSize && item.selectedColor && ' · '}
+                          {item.selectedColor && `${t.product.color}: ${item.selectedColor}`}
+                        </p>
+                      )}
+                      <p className="cart-line-item__price">{currencyFormatter.format(unitPrice)}</p>
+                      {item.quantity >= item.product.stock_quantity && (
+                        <p className="cart-stock-note">{t.product.onlyLeft.replace('{count}', String(item.product.stock_quantity))}</p>
+                      )}
+                    </div>
+                    <div className="cart-line-item__controls">
+                      <button
+                        type="button"
+                        className="cart-remove-button"
+                        onClick={() => removeItem(item.product.id)}
+                        aria-label={`${t.cart.remove}: ${item.product.name}`}
+                      >
+                        <Trash2 size={17} aria-hidden="true" />
+                      </button>
+                      <div className="cart-quantity">
+                        <button
+                          type="button"
+                          onClick={() => void handleQuantityChange(item.product.id, item.quantity - 1)}
+                          aria-label={`${t.product.quantity} -`}
+                        >
+                          <Minus size={14} aria-hidden="true" />
+                        </button>
+                        <span aria-live="polite">{item.quantity}</span>
+                        <button
+                          type="button"
+                          onClick={() => void handleQuantityChange(item.product.id, item.quantity + 1)}
+                          disabled={item.quantity >= item.product.stock_quantity}
+                          aria-label={`${t.product.quantity} +`}
+                        >
+                          <Plus size={14} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+            <OrderSummary
+              items={items}
+              subtotal={totalPrice}
+              shippingFee={shippingFee}
+              total={finalTotal}
+              freeShippingMinimum={FREE_SHIPPING_MINIMUM}
+              locale={locale}
+              onCheckout={() => setShowCheckout(true)}
+            />
+          </section>
+        )}
       </div>
-    </div>
+    </main>
+  );
+}
+
+interface OrderSummaryProps {
+  items: ReturnType<typeof useCart>['items'];
+  subtotal: number;
+  shippingFee: number;
+  total: number;
+  freeShippingMinimum: number;
+  locale: string;
+  onCheckout?: () => void;
+}
+
+function OrderSummary({
+  items,
+  subtotal,
+  shippingFee,
+  total,
+  freeShippingMinimum,
+  locale,
+  onCheckout,
+}: OrderSummaryProps) {
+  const { t } = useI18n();
+  const formatter = new Intl.NumberFormat(locale, { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+
+  return (
+    <aside className="cart-summary" aria-labelledby="cart-summary-title">
+      <h2 id="cart-summary-title">{t.checkout.orderSummary}</h2>
+      {onCheckout && (
+        <div className="cart-summary__lines">
+          {items.map((item) => (
+            <div key={item.product.id}>
+              <span>{item.product.name} × {item.quantity}</span>
+              <span>{formatter.format((item.product.sale_price ?? item.product.price) * item.quantity)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="cart-summary__row">
+        <span>{t.cart.subtotal}</span><span>{formatter.format(subtotal)}</span>
+      </div>
+      <div className="cart-summary__row">
+        <span>{t.cart.shipping}</span>
+        <span>{shippingFee === 0 ? t.cart.free : formatter.format(shippingFee)}</span>
+      </div>
+      {subtotal < freeShippingMinimum && (
+        <p className="cart-summary__shipping-hint">
+          Add {formatter.format(freeShippingMinimum - subtotal)} more for free shipping.
+        </p>
+      )}
+      <div className="cart-summary__total">
+        <span>{t.cart.total}</span><strong>{formatter.format(total)}</strong>
+      </div>
+      {onCheckout && (
+        <button type="button" className="btn-primary cart-summary__checkout" onClick={onCheckout}>
+          {t.cart.checkout}
+        </button>
+      )}
+    </aside>
   );
 }

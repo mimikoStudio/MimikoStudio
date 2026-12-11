@@ -1,6 +1,166 @@
 import { supabase } from './supabase';
 import type { ThemePreset, FestivalCampaign, CampaignBanner, ThemeRevision, ThemeConfig } from '../types/festivalTheme';
 
+export const CLASSIC_IVORY_THEME: ThemeConfig = {
+  primary_color: '#B88E34',
+  secondary_color: '#4A2C1D',
+  accent_color: '#D8958F',
+  background_color: '#FAF4E8',
+  card_background_color: '#FFFCF6',
+  text_color: '#4A2C1D',
+  heading_color: '#4A2C1D',
+  muted_text_color: '#715B4A',
+  border_color: '#E7D7BE',
+  button_color: '#4A2C1D',
+  button_hover_color: '#65402C',
+  header_background_color: '#FAF4E8',
+  footer_background_color: '#4A2C1D',
+  border_radius: '0.375rem',
+  shadow_style: 'soft',
+  text_inverse_color: '#FAF4E8',
+  button_text_color: '#FAF4E8',
+  font_heading: 'Cormorant Garamond',
+  font_body: 'Mukta',
+  font_label: 'Mukta',
+  corner_style: 'soft',
+  mode: 'light',
+};
+
+export const BUILT_IN_THEME_PRESETS: Array<{ name: string; description: string; config: ThemeConfig }> = [
+  {
+    name: 'Classic Ivory',
+    description: 'Warm ivory, heritage gold, and chocolate with a soft editorial feel.',
+    config: CLASSIC_IVORY_THEME,
+  },
+  {
+    name: 'Dark Cocoa',
+    description: 'A deep cocoa canvas with warm gold and high-contrast type.',
+    config: {
+      ...CLASSIC_IVORY_THEME,
+      primary_color: '#D7B662',
+      secondary_color: '#211812',
+      accent_color: '#D8958F',
+      background_color: '#211812',
+      card_background_color: '#32241A',
+      text_color: '#F6EAD4',
+      heading_color: '#F6EAD4',
+      muted_text_color: '#D6C1A6',
+      border_color: '#684C36',
+      button_color: '#B88E34',
+      button_hover_color: '#D2AD4D',
+      header_background_color: '#211812',
+      footer_background_color: '#15100C',
+      text_inverse_color: '#F6EAD4',
+      button_text_color: '#211812',
+      corner_style: 'rounded',
+      mode: 'dark',
+    },
+  },
+  {
+    name: 'Festive',
+    description: 'Hand-painted rose and marigold accents for seasonal celebrations.',
+    config: {
+      ...CLASSIC_IVORY_THEME,
+      primary_color: '#A86D26',
+      secondary_color: '#58362B',
+      accent_color: '#C65D57',
+      background_color: '#F9EFE0',
+      card_background_color: '#FFFAF1',
+      text_color: '#44271E',
+      heading_color: '#44271E',
+      muted_text_color: '#765847',
+      border_color: '#E7CDA8',
+      button_color: '#58362B',
+      button_hover_color: '#754837',
+      header_background_color: '#F9EFE0',
+      footer_background_color: '#44271E',
+      text_inverse_color: '#FAF4E8',
+      button_text_color: '#FAF4E8',
+      corner_style: 'soft',
+      mode: 'light',
+    },
+  },
+];
+
+const FONT_OPTIONS: Record<string, string> = {
+  'Cormorant Garamond': '"Cormorant Garamond", Georgia, serif',
+  Mukta: '"Mukta", "Mukta Vaani", "Noto Sans Devanagari", "Noto Sans Gujarati", sans-serif',
+  'Mukta Vaani': '"Mukta Vaani", "Mukta", "Noto Sans Gujarati", "Noto Sans Devanagari", sans-serif',
+};
+
+export function normalizeThemeConfig(config?: Partial<ThemeConfig> | null): ThemeConfig {
+  const normalized = { ...CLASSIC_IVORY_THEME, ...config };
+  normalized.font_heading = FONT_OPTIONS[normalized.font_heading || ''] ? normalized.font_heading : CLASSIC_IVORY_THEME.font_heading;
+  normalized.font_body = FONT_OPTIONS[normalized.font_body || ''] ? normalized.font_body : CLASSIC_IVORY_THEME.font_body;
+  normalized.font_label = FONT_OPTIONS[normalized.font_label || ''] ? normalized.font_label : CLASSIC_IVORY_THEME.font_label;
+  normalized.corner_style = ['sharp', 'soft', 'rounded'].includes(normalized.corner_style || '')
+    ? normalized.corner_style
+    : 'soft';
+  normalized.mode = normalized.mode === 'dark' ? 'dark' : 'light';
+  return normalized;
+}
+
+export async function getPublishedSiteTheme(): Promise<ThemeConfig> {
+  try {
+    const now = new Date().toISOString();
+    const { data: campaigns, error: campaignError } = await supabase
+      .from('festival_campaigns')
+      .select('theme_preset:theme_presets(config, is_published)')
+      .eq('is_active', true)
+      .eq('status', 'active')
+      .or(`start_date.is.null,start_date.lte.${now}`)
+      .or(`end_date.is.null,end_date.gte.${now}`)
+      .order('priority', { ascending: false })
+      .limit(1);
+
+    if (campaignError) throw campaignError;
+    const festivalPreset = campaigns?.[0]?.theme_preset as { config?: Partial<ThemeConfig>; is_published?: boolean } | null;
+    if (festivalPreset?.is_published && festivalPreset.config) {
+      return normalizeThemeConfig(festivalPreset.config);
+    }
+
+    const { data, error } = await supabase
+      .from('theme_presets')
+      .select('config')
+      .eq('is_default', true)
+      .eq('is_published', true)
+      .maybeSingle();
+
+    if (error) throw error;
+    return data?.config ? normalizeThemeConfig(data.config) : CLASSIC_IVORY_THEME;
+  } catch (error) {
+    console.error('Unable to load the published site theme; using Classic Ivory:', error);
+    return CLASSIC_IVORY_THEME;
+  }
+}
+
+export async function listThemePresetsForAdmin(): Promise<{ data: ThemePreset[]; error?: string }> {
+  try {
+    const { data, error } = await supabase
+      .from('theme_presets')
+      .select('*')
+      .order('updated_at', { ascending: false });
+
+    if (error) throw error;
+    return { data: data || [] };
+  } catch (error) {
+    console.error('Unable to load theme presets:', error);
+    return { data: [], error: error instanceof Error ? error.message : 'Unable to load theme presets.' };
+  }
+}
+
+export async function publishThemePreset(id: string): Promise<{ success: boolean; error?: string }> {
+  try {
+    const { error } = await supabase.rpc('publish_theme_preset', { p_theme_id: id });
+    if (error) throw error;
+    window.dispatchEvent(new Event('site-theme-changed'));
+    return { success: true };
+  } catch (error) {
+    console.error('Unable to publish theme preset:', error);
+    return { success: false, error: error instanceof Error ? error.message : 'Unable to publish theme.' };
+  }
+}
+
 // ============================================
 // THEME PRESETS
 // ============================================
@@ -387,11 +547,50 @@ export async function restoreThemeRevision(revisionId: string): Promise<{ succes
 
 export function applyThemeToDocument(config: ThemeConfig) {
   const root = document.documentElement;
-  
-  Object.entries(config).forEach(([key, value]) => {
-    const cssVar = `--theme-${key.replace(/_/g, '-')}`;
-    root.style.setProperty(cssVar, value);
-  });
+  const theme = normalizeThemeConfig(config);
+  const radius = theme.corner_style === 'sharp'
+    ? '0.125rem'
+    : theme.corner_style === 'rounded'
+      ? '0.875rem'
+      : theme.border_radius || '0.375rem';
+  const shadows = theme.shadow_style === 'none'
+    ? { card: 'none', hover: 'none' }
+    : theme.shadow_style === 'dramatic'
+      ? {
+          card: '0 0.75rem 2rem color-mix(in srgb, var(--color-text) 16%, transparent)',
+          hover: '0 1.5rem 3.5rem color-mix(in srgb, var(--color-text) 24%, transparent)',
+        }
+      : {
+          card: '0 0.5rem 2rem color-mix(in srgb, var(--color-text) 8%, transparent)',
+          hover: '0 1.25rem 3.75rem color-mix(in srgb, var(--color-text) 12%, transparent)',
+        };
+
+  root.dataset.themeMode = theme.mode || 'light';
+  root.style.colorScheme = theme.mode || 'light';
+  root.style.setProperty('--color-primary', theme.primary_color);
+  root.style.setProperty('--color-secondary', theme.secondary_color);
+  root.style.setProperty('--color-accent', theme.accent_color);
+  root.style.setProperty('--color-background', theme.background_color);
+  root.style.setProperty('--color-page', theme.background_color);
+  root.style.setProperty('--color-card-bg', theme.card_background_color);
+  root.style.setProperty('--color-surface', theme.card_background_color);
+  root.style.setProperty('--color-text', theme.text_color);
+  root.style.setProperty('--color-heading', theme.heading_color);
+  root.style.setProperty('--color-muted', theme.muted_text_color);
+  root.style.setProperty('--color-border', theme.border_color);
+  root.style.setProperty('--color-button', theme.button_color);
+  root.style.setProperty('--color-button-hover', theme.button_hover_color);
+  root.style.setProperty('--color-header-bg', theme.header_background_color);
+  root.style.setProperty('--color-footer-bg', theme.footer_background_color);
+  root.style.setProperty('--color-text-inverse', theme.text_inverse_color || '#FAF4E8');
+  root.style.setProperty('--color-button-text', theme.button_text_color || theme.text_inverse_color || '#FAF4E8');
+  root.style.setProperty('--type-heading', FONT_OPTIONS[theme.font_heading || ''] || FONT_OPTIONS['Cormorant Garamond']);
+  root.style.setProperty('--type-body', FONT_OPTIONS[theme.font_body || ''] || FONT_OPTIONS.Mukta);
+  root.style.setProperty('--type-label', FONT_OPTIONS[theme.font_label || ''] || FONT_OPTIONS.Mukta);
+  root.style.setProperty('--radius-card', radius);
+  root.style.setProperty('--radius-control', radius);
+  root.style.setProperty('--shadow-card', shadows.card);
+  root.style.setProperty('--shadow-card-hover', shadows.hover);
 }
 
 export function getLocalizedBannerContent(banner: CampaignBanner, language: 'en' | 'hi' | 'gu') {

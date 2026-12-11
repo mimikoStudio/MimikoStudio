@@ -40,7 +40,7 @@ function App() {
                   element={
                     <>
                       <Navbar />
-                      <main className="flex-1">
+                      <div className="flex-1">
                         <Routes>
                           <Route path="/" element={<Home />} />
                           <Route path="/collections" element={<Collections />} />
@@ -54,7 +54,7 @@ function App() {
                           <Route path="/gallery" element={<Gallery />} />
                           <Route path="/contact" element={<Contact />} />
                         </Routes>
-                      </main>
+                      </div>
                       <Footer />
                       <FloatingWhatsAppButton />
                     </>

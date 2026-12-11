@@ -1,23 +1,15 @@
-import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useCategories } from '../hooks/useData';
-
-const categoryEmojis: Record<string, string> = {
-  'clothing': '👗',
-  'bags': '👜',
-  'home-decor': '🏡',
-  'accessories': '🌸',
-  'gifts': '🎁',
-  'small-creations': '🧵',
-};
+import { getImageUrl } from '../lib/imageUtils';
 
 const defaultCategories = [
-  { id: '1', name: 'Hand-Painted Clothing', slug: 'clothing', description: 'T-shirts, kurtis, sarees, dupattas, denim jackets & more', image_url: '', display_order: 1, is_active: true, created_at: '', updated_at: '' },
-  { id: '2', name: 'Designer Bags', slug: 'bags', description: 'Tote bags, canvas bags, sling bags, pouches & laptop sleeves', image_url: '', display_order: 2, is_active: true, created_at: '', updated_at: '' },
-  { id: '3', name: 'Home Decor', slug: 'home-decor', description: 'Cushion covers, table runners, wall hangings & more', image_url: '', display_order: 3, is_active: true, created_at: '', updated_at: '' },
-  { id: '4', name: 'Fashion Accessories', slug: 'accessories', description: 'Hand-painted shoes, caps, scarves & headbands', image_url: '', display_order: 4, is_active: true, created_at: '', updated_at: '' },
-  { id: '5', name: 'Personalized Gifts', slug: 'gifts', description: 'Custom gift bags, aprons, bookmarks & pouches', image_url: '', display_order: 5, is_active: true, created_at: '', updated_at: '' },
-  { id: '6', name: 'Small Creations', slug: 'small-creations', description: 'Scrunchies, hair bows, fabric earrings & keychains', image_url: '', display_order: 6, is_active: true, created_at: '', updated_at: '' },
+  { id: 'clothing', name: 'Hand-painted clothing', slug: 'clothing', description: 'T-shirts, kurtis, sarees, dupattas, denim jackets & more', image_url: '' },
+  { id: 'bags', name: 'Designer bags', slug: 'bags', description: 'Tote bags, canvas bags, slings, pouches & sleeves', image_url: '' },
+  { id: 'home-decor', name: 'Home decor', slug: 'home-decor', description: 'Cushion covers, table runners, wall hangings & more', image_url: '' },
+  { id: 'accessories', name: 'Fashion accessories', slug: 'accessories', description: 'Hand-painted shoes, caps, scarves & headbands', image_url: '' },
+  { id: 'gifts', name: 'Personalized gifts', slug: 'gifts', description: 'Thoughtful, hand-painted keepsakes made for someone special', image_url: '' },
+  { id: 'small-creations', name: 'Small creations', slug: 'small-creations', description: 'Scrunchies, hair bows, fabric earrings & keychains', image_url: '' },
 ];
 
 export default function Collections() {
@@ -25,66 +17,60 @@ export default function Collections() {
   const displayCategories = categories.length > 0 ? categories : defaultCategories;
 
   return (
-    <div className="pt-20">
-      {/* Hero */}
-      <section className="py-24 bg-gradient-to-br from-chocolate to-coffee relative">
-        <div className="absolute inset-0 opacity-20" style={{
-          backgroundImage: `radial-gradient(circle at 50% 50%, rgba(213,170,100,0.3) 0%, transparent 60%)`
-        }} />
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <span className="text-gold text-xs font-label tracking-[0.3em] uppercase">💎 Explore</span>
-          <h1 className="font-heading text-4xl sm:text-5xl font-light text-ivory mt-4 mb-6">
-            Signature Collection
-          </h1>
-          <div className="gold-divider w-24 mx-auto mb-6" />
-          <p className="text-ivory/60 max-w-2xl mx-auto">
-            Discover our curated collections of handcrafted fabric art, each piece telling a unique story of creativity and craftsmanship.
-          </p>
+    <main className="editorial-page">
+      <section className="editorial-hero">
+        <div className="editorial-hero__art" aria-hidden="true" />
+        <div className="editorial-hero__content">
+          <span className="editorial-eyebrow">The Mimiko edit</span>
+          <h1>Collections, made by hand.</h1>
+          <p>Explore the pieces we paint, stitch, and finish in our studio—each one made to bring a little art into everyday life.</p>
         </div>
       </section>
 
-      {/* Collections Grid */}
-      <section className="py-24 bg-ivory">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {loading ? (
-            <div className="flex justify-center py-12">
-              <div className="spinner-luxury" />
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {displayCategories.map((cat) => (
-                <Link
-                  key={cat.id}
-                  to="/shop"
-                  className="card-luxury group p-10 flex flex-col items-center text-center"
-                >
-                  <div className="w-24 h-24 rounded-full bg-gradient-to-br from-cream to-beige/30 flex items-center justify-center mb-6 group-hover:from-gold/15 group-hover:to-gold/5 transition-all duration-500 shadow-sm">
-                    <span className="text-4xl group-hover:scale-110 transition-transform duration-500">
-                      {categoryEmojis[cat.slug] || '✨'}
-                    </span>
+      <section className="collection-section wrap-content" aria-labelledby="collections-heading">
+        <div className="editorial-section-heading">
+          <div>
+            <span className="editorial-eyebrow">Find your favorite</span>
+            <h2 id="collections-heading">Browse by collection</h2>
+          </div>
+          <Link to="/shop" className="editorial-text-link">Shop everything <ArrowRight size={16} aria-hidden="true" /></Link>
+        </div>
+
+        {loading ? (
+          <div className="collection-grid" role="status" aria-label="Loading collections">
+            {Array.from({ length: 6 }, (_, index) => <div key={index} className="collection-card__skeleton" />)}
+          </div>
+        ) : (
+          <div className="collection-grid">
+            {displayCategories.map((category, index) => {
+              const imageUrl = getImageUrl(category.image_url);
+              return (
+                <Link key={category.id} to="/shop" className={`collection-card collection-card--${(index % 3) + 1}`}>
+                  <div className="collection-card__image">
+                    <div className="product-image-placeholder" aria-hidden="true" />
+                    {imageUrl && <img src={imageUrl} alt="" loading="lazy" onError={(event) => event.currentTarget.remove()} />}
+                    <span className="collection-card__number">0{index + 1}</span>
                   </div>
-                  <h3 className="font-heading text-2xl font-medium text-chocolate mb-3">{cat.name}</h3>
-                  <p className="text-sm text-coffee/60 mb-4">{cat.description}</p>
-                  <div className="mt-4 flex items-center gap-2 text-xs font-label tracking-[0.15em] uppercase text-gold opacity-0 group-hover:opacity-100 transition-opacity">
-                    View Collection <ArrowRight size={12} />
+                  <div className="collection-card__body">
+                    <h2>{category.name}</h2>
+                    <p>{category.description}</p>
+                    <span className="collection-card__link">Explore collection <ArrowRight size={15} aria-hidden="true" /></span>
                   </div>
                 </Link>
-              ))}
-            </div>
-          )}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
-      {/* CTA */}
-      <section className="py-20 bg-cream/50">
-        <div className="max-w-3xl mx-auto px-4 text-center">
-          <h2 className="font-heading text-3xl font-light text-chocolate mb-4">Can't Find What You're Looking For?</h2>
-          <p className="text-coffee/60 mb-8">We create custom pieces tailored to your vision. Let's bring your ideas to life.</p>
-          <Link to="/custom-creations" className="btn-primary">
-            🎨 Create Something Custom
-          </Link>
+      <section className="editorial-callout">
+        <div>
+          <span className="editorial-eyebrow">A piece that feels like you</span>
+          <h2>Have something personal in mind?</h2>
+          <p>Share your idea with our artists and we’ll help turn it into a one-of-a-kind creation.</p>
         </div>
+        <Link to="/custom-creations" className="btn-primary">Start a custom creation</Link>
       </section>
-    </div>
+    </main>
   );
 }

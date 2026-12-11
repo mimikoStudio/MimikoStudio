@@ -3,37 +3,31 @@ import { Heart, Palette, Sparkles, Award } from 'lucide-react';
 
 export default function OurStory() {
   return (
-    <div className="pt-20">
-      {/* Hero */}
-      <section className="py-24 bg-gradient-to-br from-chocolate to-coffee relative">
-        <div className="absolute inset-0 opacity-20" style={{
-          backgroundImage: `radial-gradient(circle at 50% 50%, rgba(213,170,100,0.3) 0%, transparent 60%)`
-        }} />
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <span className="text-gold text-xs font-label tracking-[0.3em] uppercase">🐼 Our Journey</span>
-          <h1 className="font-heading text-4xl sm:text-5xl font-light text-ivory mt-4 mb-6">Our Story</h1>
-          <div className="gold-divider w-24 mx-auto mb-6" />
-          <p className="text-ivory/60 max-w-2xl mx-auto italic">
+    <main className="editorial-page story-page">
+      <section className="editorial-hero">
+        <div className="editorial-hero__art" aria-hidden="true" />
+        <div className="editorial-hero__content">
+          <span className="editorial-eyebrow">Our journey</span>
+          <h1>Art, with a human touch.</h1>
+          <p className="italic">
             "Every brushstroke carries a piece of our heart."
           </p>
         </div>
       </section>
 
       {/* Story Content */}
-      <section className="py-24 bg-ivory">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="story-content">
+        <div className="story-content__inner">
           <div className="prose prose-lg max-w-none">
-            <div className="text-center mb-16">
-              <div className="w-24 h-24 mx-auto mb-8 rounded-full bg-champagne/10 flex items-center justify-center">
-                <span className="text-4xl">🎨</span>
-              </div>
-              <h2 className="font-heading text-3xl font-light text-chocolate mb-6">
+            <div className="story-intro">
+              <span className="editorial-eyebrow">The studio behind the art</span>
+              <h2>
                 From a Passion for Art to a Studio of Dreams
               </h2>
               <div className="gold-divider w-16 mx-auto" />
             </div>
 
-            <div className="space-y-8 text-coffee/70 leading-relaxed">
+            <div className="story-copy">
               <p>
                 Mimiko Studio was born from a simple yet profound belief — that art should be wearable, touchable, and part of everyday life. What started as a personal passion for fabric painting has blossomed into a creative studio where handmade artistry meets modern design.
               </p>
@@ -47,15 +41,15 @@ export default function OurStory() {
           </div>
 
           {/* Values */}
-          <div className="mt-20 grid grid-cols-1 sm:grid-cols-2 gap-8">
+          <div className="story-values">
             {[
               { icon: <Heart size={24} />, title: 'Made with Love', desc: 'Every piece is created with genuine passion and attention to detail.' },
               { icon: <Palette size={24} />, title: 'Artistic Expression', desc: 'We believe in the power of art to transform the ordinary into the extraordinary.' },
               { icon: <Sparkles size={24} />, title: 'Uniqueness', desc: 'No two pieces are exactly alike. Your creation will be truly one-of-a-kind.' },
               { icon: <Award size={24} />, title: 'Quality Promise', desc: 'We use premium materials and techniques to ensure lasting beauty.' },
             ].map((value, i) => (
-              <div key={i} className="p-8 bg-pearl border border-beige/20 rounded-sm text-center">
-                <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-gold/10 flex items-center justify-center text-gold">
+              <div key={i} className="story-value-card">
+                <div className="story-value-card__icon">
                   {value.icon}
                 </div>
                 <h3 className="font-heading text-xl font-medium text-chocolate mb-2">{value.title}</h3>
@@ -65,33 +59,34 @@ export default function OurStory() {
           </div>
 
           {/* Process */}
-          <div className="mt-20">
-            <div className="text-center mb-12">
-              <h2 className="font-heading text-3xl font-light text-chocolate">Our Creative Process</h2>
+          <div className="story-process">
+            <div className="story-intro">
+              <span className="editorial-eyebrow">From idea to keepsake</span>
+              <h2>Our creative process</h2>
               <div className="gold-divider w-16 mx-auto mt-4" />
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="story-process__grid">
               {[
                 { step: '01', title: 'Consultation', desc: 'We discuss your vision, preferences, and ideas.' },
                 { step: '02', title: 'Design', desc: 'Our artists create a concept tailored to your style.' },
                 { step: '03', title: 'Creation', desc: 'Meticulous hand-painting with premium fabric colors.' },
                 { step: '04', title: 'Delivery', desc: 'Your unique creation, carefully packaged and delivered.' },
               ].map((step, i) => (
-                <div key={i} className="text-center p-6">
-                  <span className="text-4xl font-heading text-champagne/30">{step.step}</span>
-                  <h3 className="font-heading text-lg font-medium text-espresso mt-2 mb-2">{step.title}</h3>
-                  <p className="text-sm text-espresso/60">{step.desc}</p>
+                <div key={i} className="story-step">
+                  <span>{step.step}</span>
+                  <h3>{step.title}</h3>
+                  <p>{step.desc}</p>
                 </div>
               ))}
             </div>
           </div>
 
           {/* CTA */}
-          <div className="mt-20 text-center p-12 bg-gradient-to-br from-chocolate to-coffee rounded-sm">
-            <h2 className="font-heading text-2xl sm:text-3xl font-light text-ivory mb-4">
+          <div className="story-cta">
+            <h2>
               Ready to Create Something Beautiful?
             </h2>
-            <p className="text-ivory/60 mb-8">Let's bring your vision to life together.</p>
+            <p>Let's bring your vision to life together.</p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link to="/custom-creations" className="btn-primary">🎨 Start Your Creation</Link>
               <Link to="/book-appointment" className="btn-secondary !border-ivory/30 !text-ivory">📅 Book Consultation</Link>
@@ -99,6 +94,6 @@ export default function OurStory() {
           </div>
         </div>
       </section>
-    </div>
+    </main>
   );
 }

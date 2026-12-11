@@ -5,6 +5,7 @@ export interface ThemePreset {
   preset_type: 'default' | 'festival' | 'seasonal' | 'custom';
   is_active: boolean;
   is_default: boolean;
+  is_published?: boolean;
   config: ThemeConfig;
   created_at: string;
   updated_at: string;
@@ -26,6 +27,13 @@ export interface ThemeConfig {
   footer_background_color: string;
   border_radius: string;
   shadow_style: string;
+  text_inverse_color?: string;
+  button_text_color?: string;
+  font_heading?: string;
+  font_body?: string;
+  font_label?: string;
+  corner_style?: 'sharp' | 'soft' | 'rounded';
+  mode?: 'light' | 'dark';
 }
 
 export interface FestivalCampaign {
